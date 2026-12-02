@@ -156,7 +156,7 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
             .
           </Checkbox>
           <Checkbox checked={marketing} onChange={setMarketing} muted>
-            {tx('Nhận tin khuyến mãi qua email (không bắt buộc).', 'Get offers by email (optional).')}
+            {tx('Nhận tin khuyến mãi qua email nếu bạn muốn.', 'Get offers by email (optional).')}
           </Checkbox>
           <Button
             title={tx('Tiếp tục', 'Continue')}

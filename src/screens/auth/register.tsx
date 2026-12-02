@@ -153,7 +153,7 @@ export default function RegisterScreen() {
         .
       </Checkbox>
       <Checkbox checked={marketing} onChange={setMarketing} muted>
-        {tx('Nhận tin khuyến mãi qua email (không bắt buộc).', 'Get offers by email (optional).')}
+        {tx('Nhận tin khuyến mãi qua email nếu bạn muốn.', 'Get offers by email (optional).')}
       </Checkbox>
       <Captcha token={captchaToken} onToken={setCaptchaToken} />
       <Notice tone="error" message={error} />

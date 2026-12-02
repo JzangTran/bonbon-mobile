@@ -39,7 +39,7 @@ export default function LoginScreen() {
   const [resent, setResent] = useState(false)
   const [roleChoice, setRoleChoice] = useState<{ roleToken: string; roles: Role[] } | null>(null)
   const [remember, setRemember] = useState(true)
-  const form = useForm<Values>({ resolver: zodResolver(schemaFor(tx)), defaultValues: { email: '', password: '' } })
+  const form = useForm<Values>({ mode: 'onTouched', resolver: zodResolver(schemaFor(tx)), defaultValues: { email: '', password: '' } })
   // a message left from the other language would not change with the rest of the screen
   useEffect(() => form.clearErrors(), [form, locale])
 

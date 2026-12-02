@@ -56,7 +56,7 @@ export default function RegisterScreen() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ email: string; roleAdded: boolean } | null>(null)
-  const form = useForm<Values>({
+  const form = useForm<Values>({ mode: 'onTouched',
     resolver: zodResolver(schemaFor(tx)),
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   })

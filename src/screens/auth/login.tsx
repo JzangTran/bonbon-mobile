@@ -20,7 +20,7 @@ const schemaFor = (tx: Tx) =>
     email: z
       .string()
       .trim()
-      .refine((v) => isTeamLogin(v) || z.email().safeParse(v).success, tx('Nhập email, hoặc tên đăng nhập nhóm dạng tên:main / tên:mã', 'Enter an email, or a team login like name:main / name:code')),
+      .refine((v) => isTeamLogin(v) || z.email().safeParse(v).success, tx('Email không hợp lệ', 'Invalid email')),
     password: z.string().min(1, tx('Vui lòng nhập mật khẩu', 'Enter your password')),
   })
 type Values = z.infer<ReturnType<typeof schemaFor>>
@@ -135,7 +135,7 @@ export default function LoginScreen() {
       footer={<AuthLink text={tx('Bạn chưa có tài khoản?', "Don't have an account?")} action={tx('Tạo tài khoản ngay', 'Create one now')} href="/register" />}
     >
       <Controller control={form.control} name="email" render={({ field, fieldState }) => (
-        <Input label={tx('Email hoặc tên đăng nhập nhóm', 'Email or team login')} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username"
+        <Input label={tx('Email', 'Email')} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username"
           value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
       )} />
       <Controller control={form.control} name="password" render={({ field, fieldState }) => (

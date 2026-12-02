@@ -143,11 +143,11 @@ export default function RegisterScreen() {
       ))}
       <Checkbox checked={accepted} onChange={setAccepted}>
         {tx('Tôi đồng ý với', 'I agree to the')}{' '}
-        <Text variant="bodySm" color={theme.primary} onPress={() => openDocument('CUSTOMER_TERMS')}>
+        <Text variant="bodySm" color={theme.link} onPress={() => openDocument('CUSTOMER_TERMS')}>
           {terms.data?.title ?? tx('Điều khoản sử dụng', 'Terms of use')}
         </Text>{' '}
         {tx('và đã đọc', 'and have read the')}{' '}
-        <Text variant="bodySm" color={theme.primary} onPress={() => openDocument('PRIVACY_POLICY')}>
+        <Text variant="bodySm" color={theme.link} onPress={() => openDocument('PRIVACY_POLICY')}>
           {privacy.data?.title ?? tx('Chính sách quyền riêng tư', 'Privacy policy')}
         </Text>
         .

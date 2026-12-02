@@ -45,7 +45,7 @@ export function PaymentCard({ orderId, payment }: { orderId: string; payment: Or
           </Text>
           <Button title="Mở MoMo để thanh toán" size="lg" fullWidth loading={opening} onPress={() => void open(payment)} />
           <View style={styles.row}>
-            <ActivityIndicator size="small" color={theme.primary} />
+            <ActivityIndicator size="small" color={theme.link} />
             <Text variant="bodySm" muted style={styles.flex}>
               Đang chờ MoMo xác nhận. Thanh toán xong, quay lại đây: đơn tự cập nhật.
             </Text>

@@ -144,13 +144,13 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
             {tx('Tôi đồng ý với', 'I agree to the')}{' '}
             <Text
               variant="bodySm"
-              color={theme.primary}
+              color={theme.link}
               onPress={() => Linking.openURL(`${env.webUrl}/legal/${step.role === 'SELLER' ? 'SELLER_TERMS' : 'CUSTOMER_TERMS'}`)}
             >
               {terms.data?.title ?? tx('Điều khoản sử dụng', 'Terms of use')}
             </Text>{' '}
             {tx('và đã đọc', 'and have read the')}{' '}
-            <Text variant="bodySm" color={theme.primary} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
+            <Text variant="bodySm" color={theme.link} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
               {privacy.data?.title ?? tx('Chính sách quyền riêng tư', 'Privacy policy')}
             </Text>
             .

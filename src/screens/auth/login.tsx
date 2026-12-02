@@ -147,7 +147,7 @@ export default function LoginScreen() {
           <Checkbox checked={remember} onChange={setRemember}>{tx('Ghi nhớ đăng nhập', 'Remember me')}</Checkbox>
         </View>
         <Link href="/forgot-password">
-          <Text variant="bodySm" color={theme.primary}>{tx('Quên mật khẩu?', 'Forgot password?')}</Text>
+          <Text variant="bodySm" color={theme.link}>{tx('Quên mật khẩu?', 'Forgot password?')}</Text>
         </Link>
       </View>
       {needsCaptcha ? <Captcha token={captchaToken} onToken={setCaptchaToken} /> : null}

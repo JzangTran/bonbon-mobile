@@ -67,7 +67,7 @@ export default function SellerOrderDetailScreen() {
               <Text muted>{data.customerPhone}</Text>
             ) : (
               <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(`tel:${data.customerPhone}`)}>
-                <Text color={theme.primary}>{data.customerPhone}</Text>
+                <Text color={theme.link}>{data.customerPhone}</Text>
               </Pressable>
             )}
             <Text variant="bodySm" muted>

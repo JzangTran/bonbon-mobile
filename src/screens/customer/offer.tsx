@@ -20,7 +20,7 @@ export default function OfferScreen() {
       {vouchers.data && !voucher ? <Text muted>Ưu đãi này đã kết thúc.</Text> : null}
       {voucher ? (
         <>
-          <Text variant="headline" color={theme.primary} accessibilityRole="header">
+          <Text variant="headline" color={theme.link} accessibilityRole="header">
             {voucherTitle(voucher)}
           </Text>
           <Card>

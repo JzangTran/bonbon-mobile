@@ -64,8 +64,8 @@ export default function CustomerAccountScreen() {
       </Pressable>
 
       <View style={styles.shortcuts}>
-        <Shortcut icon={<Heart size={22} color={theme.accent} strokeWidth={1.5} />} label="Quán yêu thích" onPress={go('/customer/favorites')} />
-        <Shortcut icon={<TicketPercent size={22} color={theme.accent} strokeWidth={1.5} />} label="Ưu đãi của tôi" onPress={go('/customer/offers')} />
+        <Shortcut icon={<Heart size={22} color={theme.link} strokeWidth={1.5} />} label="Quán yêu thích" onPress={go('/customer/favorites')} />
+        <Shortcut icon={<TicketPercent size={22} color={theme.link} strokeWidth={1.5} />} label="Ưu đãi của tôi" onPress={go('/customer/offers')} />
       </View>
 
       <ListGroup title="Mua sắm">

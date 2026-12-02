@@ -93,7 +93,7 @@ function DishTile({ dish, onPress }: { dish: FeedDish; onPress: () => void }) {
         {photo ? <Image source={photo} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
         {discounted ? (
           <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-            <Text variant="caption" color="#FFFFFF" style={styles.badgeText}>
+            <Text variant="caption" color={theme.onAccent} style={styles.badgeText}>
               Giảm {dish.discountPercent}%
             </Text>
           </View>
@@ -150,7 +150,7 @@ function ShopActions({ shopId, name, favorite, visible, onClose }: { shopId: str
   return (
     <Sheet visible={visible} onClose={onClose}>
       <Pressable accessibilityRole="button" onPress={onFavorite} style={styles.action}>
-        <Heart size={22} color={theme.primary} fill={favorite ? theme.primary : 'transparent'} />
+        <Heart size={22} color={theme.link} fill={favorite ? theme.primary : 'transparent'} />
         <Text variant="body">{favorite ? 'Bỏ khỏi mục yêu thích' : 'Thêm vào mục yêu thích'}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={onHide} style={styles.action}>

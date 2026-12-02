@@ -176,7 +176,7 @@ export default function VendorScreen() {
                 onPress={() => router.push({ pathname: '/customer/offers', params: { vendorId: id } })}
                 style={[styles.more, { backgroundColor: theme.primarySubtle }]}
               >
-                <ChevronRight size={22} color={theme.primary} />
+                <ChevronRight size={22} color={theme.link} />
               </Pressable>
             ) : null}
           </ScrollView>
@@ -251,7 +251,7 @@ function VoucherCard({ voucher, onPress }: { voucher: ShopVoucher; onPress: () =
   const theme = useTheme()
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.voucher, { borderColor: theme.primary, backgroundColor: theme.primarySubtle }]}>
-      <Text variant="bodySm" color={theme.primary} numberOfLines={1} style={styles.voucherTitle}>
+      <Text variant="bodySm" color={theme.link} numberOfLines={1} style={styles.voucherTitle}>
         {voucherTitle(voucher)}
       </Text>
       <Text variant="caption" muted numberOfLines={1}>
@@ -283,7 +283,7 @@ function DishRow({ item, canAdd, onOpen, onAdd }: { item: ShopDish; canAdd: bool
             {discounted ? (
               <>
                 <Text style={[styles.original, { color: theme.textMuted }]}>{formatVnd(item.originalPrice!)}</Text>
-                <BadgePercent size={12} color={theme.primary} />
+                <BadgePercent size={12} color={theme.link} />
               </>
             ) : null}
           </View>

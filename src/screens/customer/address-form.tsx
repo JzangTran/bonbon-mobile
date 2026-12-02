@@ -119,7 +119,7 @@ function AddressForm({ existing }: { existing?: DeliveryAddress }) {
         </View>
         {currentAddress ? (
           <View style={[styles.picked, { backgroundColor: theme.surfaceMuted }]}>
-            <MapPin size={18} color={theme.primary} />
+            <MapPin size={18} color={theme.link} />
             <Text variant="bodySm" style={styles.flex}>
               {currentAddress}
             </Text>

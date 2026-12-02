@@ -35,7 +35,7 @@ export function BankTransferCard({ orderId, active }: { orderId: string; active:
     return (
       <Card>
         <View style={styles.row}>
-          <CheckCircle2 size={22} color={theme.primary} />
+          <CheckCircle2 size={22} color={theme.link} />
           <Text variant="titleSm">Quán đã nhận {formatVnd(data.amount)}</Text>
         </View>
         <Text variant="bodySm" muted>

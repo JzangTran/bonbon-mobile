@@ -1,6 +1,6 @@
 import { Globe } from 'lucide-react-native'
 import { Pressable, StyleSheet } from 'react-native'
-import { setLocale, useLocale } from '@/shared/i18n'
+import { ENGLISH_ENABLED, setLocale, useLocale } from '@/shared/i18n'
 import { Text } from './text'
 import { useTheme } from './theme'
 import { fonts, radius, spacing, touchTarget } from './tokens'
@@ -10,6 +10,7 @@ export function LanguageSwitch() {
   const theme = useTheme()
   const locale = useLocale()
   const next = locale === 'vi' ? 'en' : 'vi'
+  if (!ENGLISH_ENABLED) return null
   return (
     <Pressable
       accessibilityRole="button"

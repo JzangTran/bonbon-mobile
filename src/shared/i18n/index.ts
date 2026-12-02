@@ -7,6 +7,8 @@ export type Locale = 'vi' | 'en'
 export type Tx = (vi: string, en: string) => string
 
 const KEY = 'bonbon.locale'
+/** English is hidden for now: no switch is shown and every screen is in Vietnamese. Set to true to bring it back. */
+export const ENGLISH_ENABLED = false
 let locale: Locale = 'vi'
 const listeners = new Set<() => void>()
 
@@ -16,7 +18,7 @@ function publish(next: Locale) {
 }
 
 // the web build also renders on the server, where there is no storage to read
-if (Platform.OS !== 'web' || typeof window !== 'undefined') {
+if (ENGLISH_ENABLED && (Platform.OS !== 'web' || typeof window !== 'undefined')) {
   void AsyncStorage.getItem(KEY)
     .then((saved) => {
       if (saved === 'vi' || saved === 'en') publish(saved)

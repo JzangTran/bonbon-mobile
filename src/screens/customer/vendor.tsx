@@ -19,7 +19,6 @@ import { SkeletonGroup, Skeleton, Button, Notice, Sheet, Text, fonts, radius, sp
 
 import { CartBar } from '@/widgets/cart-bar'
 import { DishSheet } from './dish-sheet'
-import { ShopReviewsCard } from './shop-reviews'
 
 const COVER_HEIGHT = 210
 const VOUCHERS_SHOWN = 4
@@ -125,11 +124,6 @@ export default function VendorScreen() {
         {menu.isError ? <Notice tone="error" message={problemMessage(menu.error, 'Không tìm thấy quán này.')} /> : null}
 
         {!shop && menu.isLoading ? <VendorSkeleton /> : null}
-        {outOfRange ? (
-          <View style={styles.rangeNotice}>
-            <Notice tone="warning" message={`Quán chỉ giao trong ${shop?.deliveryRadiusKm} km, địa chỉ của bạn cách ${formatDistance(shop?.distanceKm)}. Bạn xem được thực đơn nhưng chưa đặt được.`} />
-          </View>
-        ) : null}
 
         {shop ? (
           <View style={[styles.info, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -140,7 +134,13 @@ export default function VendorScreen() {
               <Text variant="titleSm" numberOfLines={2} accessibilityRole="header">
                 {shop.name}
               </Text>
-              <View style={styles.rating}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Xem đánh giá của quán"
+                hitSlop={8}
+                onPress={() => router.push({ pathname: '/customer/reviews', params: { vendorId: shop.id } })}
+                style={styles.rating}
+              >
                 <Star size={14} color="#F5A524" fill="#F5A524" />
                 {shop.ratingAverage != null ? (
                   <Text variant="bodySm">
@@ -159,8 +159,15 @@ export default function VendorScreen() {
                     · Đang đóng cửa
                   </Text>
                 ) : null}
-              </View>
+                <ChevronRight size={16} color={theme.textMuted} />
+              </Pressable>
             </View>
+          </View>
+        ) : null}
+
+        {outOfRange ? (
+          <View style={styles.rangeNotice}>
+            <Notice tone="warning" message={`Quán chỉ giao trong ${shop?.deliveryRadiusKm} km, địa chỉ của bạn cách ${formatDistance(shop?.distanceKm)}. Bạn xem được thực đơn nhưng chưa đặt được.`} />
           </View>
         ) : null}
 
@@ -195,11 +202,6 @@ export default function VendorScreen() {
             ))}
           </View>
         ))}
-        {shop?.id ? (
-          <View style={styles.reviews}>
-            <ShopReviewsCard vendorId={shop.id} />
-          </View>
-        ) : null}
       </ScrollView>
 
       <DishSheet dish={dish} shop={cartShop} canOrder={orderable && !dish?.soldOut} onAdd={addToCart} onClose={() => setDish(null)} />
@@ -360,5 +362,4 @@ const styles = StyleSheet.create({
   price: { fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
   original: { fontSize: 12, lineHeight: 16, fontFamily: fonts.regular, textDecorationLine: 'line-through', opacity: 0.7 },
   plus: { position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  reviews: { padding: spacing.lg },
 })

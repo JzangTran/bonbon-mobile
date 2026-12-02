@@ -115,7 +115,7 @@ export function HomeHeader({ deliveryLabel, guest, onSignIn, street, onAddress, 
           </Pressable>
         ) : null}
       </View>
-      <Wave color={theme.link} />
+      <Wave color={theme.primary} />
       <Shine width={width} />
     </View>
   )

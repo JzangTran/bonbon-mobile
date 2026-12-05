@@ -180,7 +180,7 @@ function ImageStrip({ images, onChange }: { images: PickedImage[]; onChange: (im
       ))}
       {images.length < MAX_IMAGES ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Đính kèm ảnh" style={[styles.add, { borderColor: theme.borderInput }]} onPress={() => void add()}>
-          <ImagePlus size={22} color={theme.primary} />
+          <ImagePlus size={22} color={theme.link} />
         </Pressable>
       ) : null}
     </View>

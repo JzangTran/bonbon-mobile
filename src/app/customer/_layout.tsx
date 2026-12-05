@@ -38,6 +38,7 @@ export default function CustomerLayout() {
       <Stack.Screen name="payment-detail" options={{ title: 'Chi tiết giao dịch', headerShown: false, animation: 'slide_from_bottom' }} />
       <Stack.Screen name="vendor" options={{ title: 'Quán', headerShown: false }} />
       <Stack.Screen name="offers" options={{ title: 'Ưu đãi', headerShown: false, animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="reviews" options={{ title: 'Đánh giá' }} />
       <Stack.Screen name="offer" options={{ title: 'Chi tiết ưu đãi' }} />
       <Stack.Screen name="cart" options={{ title: 'Giỏ hàng' }} />
       <Stack.Screen name="order" options={{ title: 'Đơn hàng' }} />

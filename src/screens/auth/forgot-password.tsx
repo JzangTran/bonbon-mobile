@@ -37,7 +37,7 @@ export default function ForgotPasswordScreen() {
         <Notice
           tone="success"
           message={tx(
-            'Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu (hiệu lực 1 giờ).',
+            'Nếu email này có tài khoản, chúng tôi đã gửi liên kết đặt lại mật khẩu có hiệu lực 1 giờ.',
             'If this email has an account, we have sent a link to reset the password (valid for 1 hour).',
           )}
         />

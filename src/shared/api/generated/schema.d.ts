@@ -3000,34 +3000,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/service-areas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Danh sách khu vực phục vụ
-         * @description Gồm cả khu vực đã tắt, xếp theo tên.
-         *
-         *     **Cần đăng nhập**, quyền `merchant-approval:read`.
-         */
-        get: operations["listServiceAreas"];
-        put?: never;
-        /**
-         * Thêm khu vực phục vụ
-         * @description Quán có vị trí nằm trong hình tròn của khu vực (khu vực có tâm gần nhất nếu chồng nhau) thuộc về khu vực đó.
-         *
-         *     **Cần đăng nhập**, quyền `merchant-approval:write-settings`.
-         */
-        post: operations["createServiceArea"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/reviews/{id}/unhide": {
         parameters: {
             query?: never;
@@ -3988,28 +3960,6 @@ export interface paths {
          *     **Cần đăng nhập**, quyền `vendor:write`.
          */
         patch: operations["setMenuItemAvailability"];
-        trace?: never;
-    };
-    "/api/admin/service-areas/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Sửa khu vực phục vụ
-         * @description Đổi tên, tâm, bán kính, bán kính giao tối đa hoặc tắt/bật (`active`). Khu vực đã tắt không nhận thêm quán mới; quán đang thuộc khu vực đó giữ nguyên. Giới hạn mới áp dụng cho các lần lưu bán kính sau.
-         *
-         *     **Cần đăng nhập**, quyền `merchant-approval:write-settings`.
-         */
-        patch: operations["updateServiceArea"];
         trace?: never;
     };
     "/api/admin/moderation-terms/{id}": {
@@ -6748,7 +6698,6 @@ export interface components {
             firstIncompleteStep?: number;
             steps?: components["schemas"]["ShopApplicationStep"][];
             maxDeliveryRadiusKm?: number;
-            serviceArea?: components["schemas"]["ShopServiceArea"];
             acceptingOrders?: boolean;
             openNow?: boolean;
             shop?: components["schemas"]["ShopApplicationShopInfo"];
@@ -6792,15 +6741,6 @@ export interface components {
             accountLast4?: string;
             accountHolderName?: string;
             holderMatchesIdentity?: boolean;
-        };
-        ShopServiceArea: {
-            /**
-             * Format: uuid
-             * @description UUID.
-             */
-            id?: string;
-            name?: string;
-            maxDeliveryRadiusKm?: number;
         };
         ShopShipping: {
             openingHours?: components["schemas"]["ShopOpeningWindow"][];
@@ -8843,37 +8783,6 @@ export interface components {
             /** @description Lý do gia hạn. */
             extensionReason?: string;
         };
-        /** @description Một khu vực phục vụ: hình tròn quanh một tâm. Quán nằm trong hình tròn thuộc khu vực; bán kính giao của quán không vượt `maxDeliveryRadiusKm`. */
-        ServiceAreaRequest: {
-            name: string;
-            /** Format: double */
-            centerLat: number;
-            /** Format: double */
-            centerLng: number;
-            radiusKm: number;
-            maxDeliveryRadiusKm: number;
-            active?: boolean;
-        };
-        ServiceArea: {
-            /**
-             * Format: uuid
-             * @description UUID.
-             */
-            id?: string;
-            name?: string;
-            /** Format: double */
-            centerLat?: number;
-            /** Format: double */
-            centerLng?: number;
-            radiusKm?: number;
-            maxDeliveryRadiusKm?: number;
-            active?: boolean;
-            /**
-             * Format: date-time
-             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
-             */
-            updatedAt?: string;
-        };
         ReviewModerationRequest: {
             /** @description Lý do ẩn, bắt buộc (ghi vào nhật ký kiểm toán). */
             reason: string;
@@ -9623,7 +9532,6 @@ export interface components {
             logoUrl?: string;
             coverUrl?: string;
             address?: string;
-            serviceAreaName?: string;
             /** Format: double */
             distanceKm?: number;
             open?: boolean;
@@ -23708,125 +23616,6 @@ export interface operations {
             };
         };
     };
-    listServiceAreas: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ServiceArea"][];
-                };
-            };
-            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `merchant-approval:read`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    createServiceArea: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ServiceAreaRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ServiceArea"];
-                };
-            };
-            /**
-             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
-             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
-             */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `merchant-approval:write-settings`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `SERVICE_AREA_NAME_TAKEN`: Đã có khu vực trùng tên. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     unhideReview: {
         parameters: {
             query?: never;
@@ -27602,89 +27391,6 @@ export interface operations {
                 };
             };
             /** @description - `SHOP_NOT_APPROVED`: Người gọi chưa có cửa hàng được duyệt; `status` cho biết trạng thái hồ sơ. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    updateServiceArea: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ServiceAreaRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ServiceArea"];
-                };
-            };
-            /**
-             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
-             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
-             */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `merchant-approval:write-settings`. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `SERVICE_AREA_NOT_FOUND`: Không có khu vực với id này. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `SERVICE_AREA_NAME_TAKEN`: Đã có khu vực trùng tên. */
             409: {
                 headers: {
                     [name: string]: unknown;

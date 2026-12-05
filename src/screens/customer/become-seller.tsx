@@ -70,11 +70,11 @@ export default function BecomeSellerScreen() {
       </Card>
       <Checkbox checked={accepted} onChange={setAccepted}>
         Tôi đồng ý với{' '}
-        <Text variant="bodySm" color={theme.primary} onPress={() => Linking.openURL(`${env.webUrl}/legal/SELLER_TERMS`)}>
+        <Text variant="bodySm" color={theme.link} onPress={() => Linking.openURL(`${env.webUrl}/legal/SELLER_TERMS`)}>
           {terms.data?.title ?? 'Điều khoản dành cho người bán'}
         </Text>{' '}
         và đã đọc{' '}
-        <Text variant="bodySm" color={theme.primary} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
+        <Text variant="bodySm" color={theme.link} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
           {privacy.data?.title ?? 'Chính sách quyền riêng tư'}
         </Text>
         .

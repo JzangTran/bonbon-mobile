@@ -6,7 +6,7 @@ export function DevCaptcha({ token, onToken }: { token: string | null; onToken: 
   const tx = useTx()
   return (
     <Checkbox checked={token !== null} onChange={(checked) => onToken(checked ? 'dev-captcha' : null)} muted>
-      {tx('Tôi không phải robot (bản dev, chưa cấu hình reCAPTCHA)', 'I am not a robot (dev build, reCAPTCHA not set up)')}
+      {tx('Tôi không phải robot, bản dev chưa cấu hình reCAPTCHA', 'I am not a robot (dev build, reCAPTCHA not set up)')}
     </Checkbox>
   )
 }

@@ -46,18 +46,25 @@ maestro test demo/huy-don.yaml -e SHOP="Bếp Nhà Lan" -e DISH="Cơm tấm sư�
 ```
 Khách huỷ được miễn phí đến khi quán bấm Bắt đầu chuẩn bị; sau đó nút Huỷ đơn biến mất.
 
+## Khách đăng ký
+```powershell
+maestro test demo/dang-ky-khach.yaml -e EMAIL=khach-moi@example.com -e PASSWORD=... -e NAME="Trần Minh Anh"
+```
+Đi qua 3 bước email và điều khoản, mật khẩu, họ tên, rồi dừng ở màn hình Kiểm tra hộp thư. Mở thư xác thực trên điện thoại (bản local: Mailpit ở `http://<máy tính>:8025`), sau đó chạy `dang-nhap-khach.yaml` với cùng email. Bản dev có ô "Tôi không phải robot" nên tự bấm; bản thật dùng reCAPTCHA, người trình bày bấm trong 60 giây.
+
 ## Chuỗi demo đầy đủ
 1. Web `npm run demo:dang-ky-nguoi-ban` (người bán đăng ký)
 2. Web `npm run demo:mo-quan` (người bán gửi hồ sơ mở quán)
 3. Web `npm run demo:duyet-quan` (quản trị duyệt quán)
 4. Web `npm run demo:them-mon` (quán thêm món)
-5. `demo/dat-mon.yaml` (khách đặt món)
-6. Web `npm run demo:xac-nhan-don` (quán nhận đơn)
-7. Web `npm run demo:giao-don` (quán làm món và giao đi)
-8. `demo/nhan-hang.yaml` (khách xác nhận đã nhận món)
-9. `demo/danh-gia.yaml` (khách đánh giá quán)
-10. Web `npm run demo:tra-loi-danh-gia` (quán trả lời đánh giá)
-11. `demo/chat-voi-quan.yaml` cùng lúc với web `npm run demo:tra-loi-chat` (khách chat với quán)
-12. `demo/huy-don.yaml` (khách huỷ đơn khi quán chưa chuẩn bị)
-13. Web `npm run demo:thong-ke-quan` (quán xem thống kê)
-14. Web `npm run demo:thong-ke-nen-tang` (quản trị xem thống kê nền tảng)
+5. `demo/dang-ky-khach.yaml` rồi `demo/dang-nhap-khach.yaml` (khách đăng ký và đăng nhập)
+6. `demo/dat-mon.yaml` (khách đặt món)
+7. Web `npm run demo:xac-nhan-don` (quán nhận đơn)
+8. Web `npm run demo:giao-don` (quán làm món và giao đi)
+9. `demo/nhan-hang.yaml` (khách xác nhận đã nhận món)
+10. `demo/danh-gia.yaml` (khách đánh giá quán)
+11. Web `npm run demo:tra-loi-danh-gia` (quán trả lời đánh giá)
+12. `demo/chat-voi-quan.yaml` cùng lúc với web `npm run demo:tra-loi-chat` (khách chat với quán)
+13. `demo/huy-don.yaml` (khách huỷ đơn khi quán chưa chuẩn bị)
+14. Web `npm run demo:thong-ke-quan` (quán xem thống kê)
+15. Web `npm run demo:thong-ke-nen-tang` (quản trị xem thống kê nền tảng)

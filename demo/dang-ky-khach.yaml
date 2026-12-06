@@ -1,0 +1,62 @@
+# Demo khách đăng ký trên điện thoại: email và điều khoản, mật khẩu, họ tên, rồi nhận thư xác thực.
+# Chạy:  maestro test demo/dang-ky-khach.yaml -e EMAIL=khach-moi@example.com -e PASSWORD=... -e NAME="Trần Minh Anh"
+# EMAIL phải chưa đăng ký tài khoản khách hàng. Mật khẩu chỉ truyền qua -e, không ghi vào file.
+appId: ${APP_ID}
+name: Khách đăng ký
+env:
+  APP_ID: com.jzangtran.bonbon
+  NAME: Trần Minh Anh
+---
+# app phải đang ở trạng thái chưa đăng nhập (đăng xuất trước nếu cần)
+- launchApp
+- tapOn: "Đăng nhập.*"
+- tapOn: "Tạo tài khoản ngay"
+- extendedWaitUntil:
+    visible: "Bước 1/3.*"
+    timeout: 10000
+
+# Bước 1: email, điều khoản, xác minh không phải robot
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn: "Tôi đồng ý với.*"
+- runFlow:
+    when:
+      visible: "Tôi không phải robot.*"
+    commands:
+      - tapOn: "Tôi không phải robot.*"
+# bản phát hành dùng reCAPTCHA thật: người trình bày tự bấm trong ô hiện ra, có 60 giây
+- runFlow:
+    when:
+      visible: "Xác minh tôi không phải robot"
+    commands:
+      - tapOn: "Xác minh tôi không phải robot"
+      - extendedWaitUntil:
+          notVisible: "Xác minh"
+          timeout: 60000
+- takeScreenshot: dang-ky-buoc-1
+- tapOn: "Tiếp tục"
+
+# Bước 2: mật khẩu riêng của tài khoản khách hàng
+- extendedWaitUntil:
+    visible: "Bước 2/3.*"
+    timeout: 10000
+- tapOn: "Mật khẩu"
+- inputText: ${PASSWORD}
+- tapOn: "Nhập lại mật khẩu"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn: "Tiếp tục"
+
+# Bước 3: họ tên rồi gửi
+- extendedWaitUntil:
+    visible: "Bước 3/3.*"
+    timeout: 10000
+- tapOn: "Họ tên"
+- inputText: ${NAME}
+- hideKeyboard
+- tapOn: "Đăng ký"
+- extendedWaitUntil:
+    visible: "Kiểm tra hộp thư của bạn"
+    timeout: 20000
+- takeScreenshot: dang-ky-cho-xac-thuc

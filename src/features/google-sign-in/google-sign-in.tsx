@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
-import { loadLastRole, useSession, type Role } from '@/entities/session'
+import { useSession, type Role } from '@/entities/session'
 import { api, isApiProblem, problemCode, problemMessage, type components } from '@/shared/api'
 import { env } from '@/shared/config/env'
 import { useTx } from '@/shared/i18n'
@@ -14,7 +14,6 @@ type Step =
   | { kind: 'idle' }
   | { kind: 'signup'; email?: string; role: Role }
   | { kind: 'password'; captcha: boolean }
-  | { kind: 'pickRole'; roleToken: string; roles: Role[] }
 
 function useDocument(type: 'CUSTOMER_TERMS' | 'SELLER_TERMS' | 'PRIVACY_POLICY', enabled: boolean) {
   return useQuery({
@@ -64,16 +63,6 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
     }, { remember })
   }
 
-  const chooseRole = async (roleToken: string, picked: Role) => {
-    const { data, error: problem } = await api.POST('/api/auth/select-role', { body: { role: picked, roleToken } })
-    if (!data) {
-      setStep({ kind: 'idle' })
-      setError(problemMessage(problem as unknown))
-      return
-    }
-    await finish(data)
-  }
-
   const submit = async (token: string, extras: Extras = {}) => {
     setError(null)
     setBusy(true)
@@ -82,13 +71,6 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
     })
     setBusy(false)
     if (data) {
-      if (data.needsRoleSelection && data.roleToken) {
-        const roles = ((data.availableRoles ?? []) as string[]).filter((r): r is Role => r === 'CUSTOMER' || r === 'SELLER')
-        const last = await loadLastRole()
-        if (last && roles.includes(last)) await chooseRole(data.roleToken, last)
-        else setStep({ kind: 'pickRole', roleToken: data.roleToken, roles })
-        return
-      }
       await finish(data)
       return
     }
@@ -188,21 +170,6 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
             disabled={!password}
             onPress={() => submit(idToken, { password, captchaToken: captchaToken ?? undefined })}
           />
-        </Card>
-      ) : null}
-
-      {step.kind === 'pickRole' ? (
-        <Card>
-          <Text variant="titleSm">{tx('Bạn muốn vào với vai trò nào?', 'Which role do you want?')}</Text>
-          {step.roles.map((r) => (
-            <Button
-              key={r}
-              title={r === 'CUSTOMER' ? tx('Khách hàng — đặt món', 'Customer — order food') : tx('Người bán — quản lý quán', 'Seller — run the shop')}
-              variant={r === 'CUSTOMER' ? 'primary' : 'outline'}
-              fullWidth
-              onPress={() => chooseRole(step.roleToken, r)}
-            />
-          ))}
         </Card>
       ) : null}
 

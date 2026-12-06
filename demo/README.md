@@ -39,3 +39,4 @@ Khách mở đơn đã giao, chọn số sao, viết nhận xét và gửi; đá
 4. Web `npm run demo:giao-don` (quán làm món và giao đi)
 5. `demo/nhan-hang.yaml` (khách xác nhận đã nhận món)
 6. `demo/danh-gia.yaml` (khách đánh giá quán)
+7. Web `npm run demo:tra-loi-danh-gia` (quán trả lời đánh giá)

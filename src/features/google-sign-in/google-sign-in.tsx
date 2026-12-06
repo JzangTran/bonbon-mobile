@@ -4,7 +4,6 @@ import { Linking, StyleSheet, View } from 'react-native'
 import { useSession, type Role } from '@/entities/session'
 import { api, isApiProblem, problemCode, problemMessage, type components } from '@/shared/api'
 import { env } from '@/shared/config/env'
-import { useTx } from '@/shared/i18n'
 import { Button, Captcha, Card, Checkbox, Input, Notice, Text, spacing, useTheme } from '@/shared/ui'
 import { GoogleButton } from './google-button'
 
@@ -34,7 +33,6 @@ function useDocument(type: 'CUSTOMER_TERMS' | 'SELLER_TERMS' | 'PRIVACY_POLICY',
  */
 export function GoogleSignIn({ role, icon = false, remember = true }: { role?: Role; icon?: boolean; remember?: boolean }) {
   const theme = useTheme()
-  const tx = useTx()
   const { signIn } = useSession()
   const [idToken, setIdToken] = useState<string | null>(null)
   const [step, setStep] = useState<Step>({ kind: 'idle' })
@@ -105,13 +103,13 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
 
       {step.kind === 'signup' && idToken ? (
         <Card>
-          <Text variant="titleSm">{step.email ? tx(`Tạo tài khoản cho ${step.email}`, `Create an account for ${step.email}`) : tx('Thêm vai trò cho tài khoản Google này', 'Add a role to this Google account')}</Text>
+          <Text variant="titleSm">{step.email ? `Tạo tài khoản cho ${step.email}` : 'Thêm vai trò cho tài khoản Google này'}</Text>
           {!role ? (
             <View style={styles.roles}>
               {(['CUSTOMER', 'SELLER'] as Role[]).map((r) => (
                 <Button
                   key={r}
-                  title={r === 'CUSTOMER' ? tx('Đặt món', 'Order food') : tx('Bán hàng', 'Sell')}
+                  title={r === 'CUSTOMER' ? 'Đặt món' : 'Bán hàng'}
                   variant={step.role === r ? 'primary' : 'outline'}
                   style={styles.flex}
                   onPress={() => {
@@ -123,25 +121,25 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
             </View>
           ) : null}
           <Checkbox checked={accepted} onChange={setAccepted}>
-            {tx('Tôi đồng ý với', 'I agree to the')}{' '}
+            {'Tôi đồng ý với'}{' '}
             <Text
               variant="bodySm"
               color={theme.primary}
               onPress={() => Linking.openURL(`${env.webUrl}/legal/${step.role === 'SELLER' ? 'SELLER_TERMS' : 'CUSTOMER_TERMS'}`)}
             >
-              {terms.data?.title ?? tx('Điều khoản sử dụng', 'Terms of use')}
+              {terms.data?.title ?? 'Điều khoản sử dụng'}
             </Text>{' '}
-            {tx('và đã đọc', 'and have read the')}{' '}
+            {'và đã đọc'}{' '}
             <Text variant="bodySm" color={theme.primary} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
-              {privacy.data?.title ?? tx('Chính sách quyền riêng tư', 'Privacy policy')}
+              {privacy.data?.title ?? 'Chính sách quyền riêng tư'}
             </Text>
             .
           </Checkbox>
           <Checkbox checked={marketing} onChange={setMarketing} muted>
-            {tx('Nhận tin khuyến mãi qua email (không bắt buộc).', 'Get offers by email (optional).')}
+            {'Nhận tin khuyến mãi qua email (không bắt buộc).'}
           </Checkbox>
           <Button
-            title={tx('Tiếp tục', 'Continue')}
+            title={'Tiếp tục'}
             size="lg"
             fullWidth
             loading={busy}
@@ -159,11 +157,11 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
 
       {step.kind === 'password' && idToken ? (
         <Card>
-          <Text variant="bodySm">{tx('Email này đã có tài khoản bonbon. Nhập mật khẩu của tài khoản đó để liên kết với Google.', 'This email already has a bonbon account. Enter its password to link it with Google.')}</Text>
-          <Input label={tx('Mật khẩu bonbon', 'bonbon password')} secureTextEntry value={password} onChangeText={setPassword} autoComplete="current-password" />
+          <Text variant="bodySm">{'Email này đã có tài khoản bonbon. Nhập mật khẩu của tài khoản đó để liên kết với Google.'}</Text>
+          <Input label={'Mật khẩu bonbon'} secureTextEntry value={password} onChangeText={setPassword} autoComplete="current-password" />
           {step.captcha ? <Captcha token={captchaToken} onToken={setCaptchaToken} /> : null}
           <Button
-            title={tx('Liên kết và đăng nhập', 'Link and sign in')}
+            title={'Liên kết và đăng nhập'}
             size="lg"
             fullWidth
             loading={busy}

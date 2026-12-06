@@ -7,26 +7,23 @@ import { z } from 'zod'
 import { loadLastRole, useSession, type Role } from '@/entities/session'
 import { GoogleSignIn } from '@/features/google-sign-in'
 import { api, problemCode, problemMessage, type components } from '@/shared/api'
-import { useLocale, useTx, type Tx } from '@/shared/i18n'
 import { Button, Captcha, Checkbox, Input, Notice, Text, spacing, useTheme, useFeedback } from '@/shared/ui'
 import { AuthLink, AuthSheet, OrDivider } from '@/widgets/auth-sheet'
 
 
-const schemaFor = (tx: Tx) =>
+const schemaFor = () =>
   z.object({
     email: z
       .string()
       .trim()
-      .refine((v) => z.email().safeParse(v).success, tx('Email không hợp lệ', 'Enter a valid email')),
-    password: z.string().min(1, tx('Vui lòng nhập mật khẩu', 'Enter your password')),
+      .refine((v) => z.email().safeParse(v).success, 'Email không hợp lệ'),
+    password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
   })
 type Values = z.infer<ReturnType<typeof schemaFor>>
 type LoginResponse = components['schemas']['LoginResponse']
 
 export default function LoginScreen() {
   const theme = useTheme()
-  const tx = useTx()
-  const locale = useLocale()
   const { signIn } = useSession()
   const feedback = useFeedback()
   const [error, setError] = useState<string | null>(null)
@@ -36,16 +33,15 @@ export default function LoginScreen() {
   const [resent, setResent] = useState(false)
   const [role, setRole] = useState<Role>('CUSTOMER')
   const [remember, setRemember] = useState(true)
-  const form = useForm<Values>({ resolver: zodResolver(schemaFor(tx)), defaultValues: { email: '', password: '' } })
+  const form = useForm<Values>({ resolver: zodResolver(schemaFor()), defaultValues: { email: '', password: '' } })
   // the account the person used last time is the one offered first
   useEffect(() => {
     void loadLastRole().then((last) => last && setRole(last))
   }, [])
   // a message left from the other language would not change with the rest of the screen
-  useEffect(() => form.clearErrors(), [form, locale])
 
   const finish = async (data: LoginResponse) => {
-    if (data.deletionCancelled) feedback.success(tx('Việc xoá tài khoản đã được huỷ vì bạn đăng nhập lại.', 'Your account deletion was cancelled because you signed in again.'))
+    if (data.deletionCancelled) feedback.success('Việc xoá tài khoản đã được huỷ vì bạn đăng nhập lại.')
     const { tokens, user } = data
     const active = (user?.activeRole ?? tokens?.role ?? role) as Role
     if (!tokens?.accessToken || !tokens.refreshToken || !user?.id) return
@@ -83,37 +79,37 @@ export default function LoginScreen() {
 
   return (
     <AuthSheet
-      title={tx('Đăng nhập', 'Sign in')}
-      footer={<AuthLink text={tx('Bạn chưa có tài khoản?', "Don't have an account?")} action={tx('Tạo tài khoản ngay', 'Create one now')} href="/register" />}
+      title={'Đăng nhập'}
+      footer={<AuthLink text={'Bạn chưa có tài khoản?'} action={'Tạo tài khoản ngay'} href="/register" />}
     >
       <View style={styles.roles}>
         {(['CUSTOMER', 'SELLER'] as Role[]).map((r) => (
           <View key={r} style={styles.flex}>
-            <Button title={r === 'CUSTOMER' ? tx('Khách hàng', 'Customer') : tx('Người bán', 'Seller')} variant={role === r ? 'primary' : 'outline'} fullWidth onPress={() => setRole(r)} />
+            <Button title={r === 'CUSTOMER' ? 'Khách hàng' : 'Người bán'} variant={role === r ? 'primary' : 'outline'} fullWidth onPress={() => setRole(r)} />
           </View>
         ))}
       </View>
       <Controller control={form.control} name="email" render={({ field, fieldState }) => (
-        <Input label={tx('Email', 'Email')} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username"
+        <Input label={'Email'} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username"
           value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
       )} />
       <Controller control={form.control} name="password" render={({ field, fieldState }) => (
-        <Input label={tx('Mật khẩu', 'Password')} secureTextEntry autoComplete="current-password" textContentType="password"
+        <Input label={'Mật khẩu'} secureTextEntry autoComplete="current-password" textContentType="password"
           value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
       )} />
       <View style={styles.options}>
         <View style={styles.flex}>
-          <Checkbox checked={remember} onChange={setRemember}>{tx('Ghi nhớ đăng nhập', 'Remember me')}</Checkbox>
+          <Checkbox checked={remember} onChange={setRemember}>{'Ghi nhớ đăng nhập'}</Checkbox>
         </View>
         <Link href="/forgot-password">
-          <Text variant="bodySm" color={theme.primary}>{tx('Quên mật khẩu?', 'Forgot password?')}</Text>
+          <Text variant="bodySm" color={theme.primary}>{'Quên mật khẩu?'}</Text>
         </Link>
       </View>
       {needsCaptcha ? <Captcha token={captchaToken} onToken={setCaptchaToken} /> : null}
       <Notice tone="error" message={error} />
-      {unverifiedEmail && !resent ? <Button title={tx('Gửi lại email xác thực', 'Resend verification email')} variant="outline" onPress={resend} /> : null}
-      <Notice tone="success" message={resent ? tx('Nếu tài khoản cần xác thực, chúng tôi đã gửi lại liên kết.', 'If the account needs verifying, we have sent the link again.') : null} />
-      <Button title={form.formState.isSubmitting ? tx('Đang đăng nhập…', 'Signing in…') : tx('Đăng nhập', 'Sign in')} size="lg" fullWidth
+      {unverifiedEmail && !resent ? <Button title={'Gửi lại email xác thực'} variant="outline" onPress={resend} /> : null}
+      <Notice tone="success" message={resent ? 'Nếu tài khoản cần xác thực, chúng tôi đã gửi lại liên kết.' : null} />
+      <Button title={form.formState.isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'} size="lg" fullWidth
         loading={form.formState.isSubmitting} onPress={() => void onSubmit()} />
       <OrDivider />
       <GoogleSignIn icon role={role} remember={remember} />

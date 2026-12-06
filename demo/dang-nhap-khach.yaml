@@ -1,0 +1,19 @@
+# Đăng nhập tài khoản khách hàng. Email và mật khẩu truyền qua -e, không ghi vào file.
+appId: ${APP_ID}
+env:
+  APP_ID: com.jzangtran.bonbon
+---
+- launchApp
+- tapOn: "Đăng nhập.*"
+- tapOn: "Khách hàng"
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Mật khẩu"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Đăng nhập"
+    index: 1
+- extendedWaitUntil:
+    notVisible: "Đang đăng nhập…"
+    timeout: 15000

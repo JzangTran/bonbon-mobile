@@ -1,0 +1,50 @@
+# Demo đặt món: khách mở app, vào quán, chọn món, thêm vào giỏ, trả tiền mặt và gửi đơn.
+# Chạy:  maestro test demo/dat-mon.yaml -e SHOP="Tên quán" -e DISH="Tên món"
+appId: ${APP_ID}
+name: Đặt món
+env:
+  APP_ID: com.jzangtran.bonbon
+  SHOP: Bếp Nhà Lan
+  DISH: Cơm tấm sườn
+---
+- launchApp
+# app nhớ phiên đăng nhập; nếu chưa đăng nhập, chạy dang-nhap-khach.yaml trước một lần
+
+# 1. Tìm quán trên trang chủ
+- scrollUntilVisible:
+    element: ${SHOP}
+    direction: DOWN
+    timeout: 20000
+- tapOn: ${SHOP}
+
+# 2. Chọn món trong thực đơn
+- scrollUntilVisible:
+    element: ${DISH}
+    direction: DOWN
+    timeout: 20000
+- tapOn: ${DISH}
+- tapOn: "+"
+- tapOn: "Thêm vào giỏ.*"
+# giỏ đang có món của quán khác thì đồng ý bắt đầu giỏ mới
+- runFlow:
+    when:
+      visible: "Bắt đầu giỏ hàng mới?"
+    commands:
+      - tapOn: "Xoá và thêm"
+
+# 3. Mở giỏ hàng, chọn tiền mặt và đặt đơn
+- tapOn: "Xem giỏ hàng.*"
+- scrollUntilVisible:
+    element: "Tiền mặt khi nhận hàng"
+    direction: DOWN
+- tapOn: "Tiền mặt khi nhận hàng"
+- scrollUntilVisible:
+    element: "Đặt đơn.*"
+    direction: DOWN
+- tapOn: "Đặt đơn.*"
+
+# 4. Đơn đã gửi, chờ quán xác nhận
+- extendedWaitUntil:
+    visible: "Chờ quán xác nhận"
+    timeout: 20000
+- takeScreenshot: dat-mon-xong

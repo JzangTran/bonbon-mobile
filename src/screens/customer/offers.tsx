@@ -34,7 +34,7 @@ export default function OffersScreen() {
             style={[styles.row, { borderColor: theme.border, backgroundColor: theme.surface }]}
           >
             <View style={[styles.icon, { backgroundColor: theme.primarySubtle }]}>
-              <TicketPercent size={24} color={theme.primary} strokeWidth={1.75} />
+              <TicketPercent size={24} color={theme.link} strokeWidth={1.75} />
             </View>
             <View style={styles.flex}>
               <Text variant="body" style={styles.title}>

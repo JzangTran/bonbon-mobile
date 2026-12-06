@@ -80,7 +80,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
           const focused = state.index === index
           const title = typeof options.title === 'string' ? options.title : route.name
           const label = options.tabBarAccessibilityLabel ?? title
-          const color = focused ? theme.accent : theme.textTertiary
+          const color = focused ? theme.link : theme.textTertiary
           const badge = options.tabBarBadge
           const onPress = () => {
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })

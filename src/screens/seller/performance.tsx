@@ -137,7 +137,7 @@ export default function SellerPerformanceScreen() {
                   setAppealing(pen)
                 }}
               >
-                <Text color={theme.primary}>Kháng nghị</Text>
+                <Text color={theme.link}>Kháng nghị</Text>
               </Pressable>
             ) : null}
           </View>

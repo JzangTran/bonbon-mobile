@@ -33,7 +33,7 @@ export default function LoginScreen() {
   const [resent, setResent] = useState(false)
   const [role, setRole] = useState<Role>('CUSTOMER')
   const [remember, setRemember] = useState(true)
-  const form = useForm<Values>({ resolver: zodResolver(schemaFor()), defaultValues: { email: '', password: '' } })
+  const form = useForm<Values>({ mode: 'onTouched', resolver: zodResolver(schemaFor()), defaultValues: { email: '', password: '' } })
   // the account the person used last time is the one offered first
   useEffect(() => {
     void loadLastRole().then((last) => last && setRole(last))
@@ -102,7 +102,7 @@ export default function LoginScreen() {
           <Checkbox checked={remember} onChange={setRemember}>{'Ghi nhớ đăng nhập'}</Checkbox>
         </View>
         <Link href="/forgot-password">
-          <Text variant="bodySm" color={theme.primary}>{'Quên mật khẩu?'}</Text>
+          <Text variant="bodySm" color={theme.link}>{'Quên mật khẩu?'}</Text>
         </Link>
       </View>
       {needsCaptcha ? <Captcha token={captchaToken} onToken={setCaptchaToken} /> : null}

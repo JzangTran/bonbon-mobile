@@ -84,7 +84,7 @@ export function PrivacyCard({ bare }: { bare?: boolean } = {}) {
           {r.responseNote && r.type !== 'ACCESS' ? <Text variant="bodySm">Trả lời: {r.responseNote}</Text> : null}
           {r.downloadUrl ? (
             <Pressable accessibilityRole="link" onPress={() => r.downloadUrl && void Linking.openURL(r.downloadUrl)}>
-              <Text variant="bodySm" style={{ color: theme.primary }}>Tải tệp</Text>
+              <Text variant="bodySm" style={{ color: theme.link }}>Tải tệp</Text>
             </Pressable>
           ) : null}
         </View>

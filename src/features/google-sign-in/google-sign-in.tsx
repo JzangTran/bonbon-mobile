@@ -13,6 +13,7 @@ type Step =
   | { kind: 'idle' }
   | { kind: 'signup'; email?: string; role: Role }
   | { kind: 'password'; captcha: boolean }
+  | { kind: 'pickRole'; roles: Role[] }
 
 function useDocument(type: 'CUSTOMER_TERMS' | 'SELLER_TERMS' | 'PRIVACY_POLICY', enabled: boolean) {
   return useQuery({
@@ -27,9 +28,9 @@ function useDocument(type: 'CUSTOMER_TERMS' | 'SELLER_TERMS' | 'PRIVACY_POLICY',
 }
 
 /**
- * "Continue with Google" (login-oauth.md). {@code role} is set on the register screen (the role chosen there);
- * on the login screen it is left out, so an existing identity signs in with its roles, while a new one is asked
- * for a role and consent first, and an existing email/password account is linked with its password.
+ * "Continue with Google" (login-oauth.md) to the customer or the seller account of the email, whichever {@code role} names
+ * (the role chosen on the login or register screen). A new account is asked for consent first, and an existing
+ * email/password account of that role is linked with its password.
  */
 export function GoogleSignIn({ role, icon = false, remember = true }: { role?: Role; icon?: boolean; remember?: boolean }) {
   const theme = useTheme()
@@ -79,6 +80,11 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
       if (step.kind === 'signup') setError(problemMessage(problem))
       return
     }
+    if (code === 'ROLE_REQUIRED') {
+      const roles = ((problem as { roles?: string[] }).roles ?? []).filter((r): r is Role => r === 'CUSTOMER' || r === 'SELLER')
+      setStep({ kind: 'pickRole', roles })
+      return
+    }
     if (code === 'ACCOUNT_EXISTS_LINK_REQUIRED' && extra.linkMethod === 'PASSWORD') {
       setStep({ kind: 'password', captcha: false })
       return
@@ -100,6 +106,21 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
         }}
         onError={setError}
       />
+
+      {step.kind === 'pickRole' ? (
+        <Card>
+          <Text variant="titleSm">Bạn muốn vào với vai trò nào?</Text>
+          {step.roles.map((r) => (
+            <Button
+              key={r}
+              title={r === 'CUSTOMER' ? 'Khách hàng, đặt món' : 'Người bán, quản lý quán'}
+              variant={r === 'CUSTOMER' ? 'primary' : 'outline'}
+              fullWidth
+              onPress={() => { if (idToken) void submit(idToken, { role: r }) }}
+            />
+          ))}
+        </Card>
+      ) : null}
 
       {step.kind === 'signup' && idToken ? (
         <Card>
@@ -124,13 +145,13 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
             {'Tôi đồng ý với'}{' '}
             <Text
               variant="bodySm"
-              color={theme.primary}
+              color={theme.link}
               onPress={() => Linking.openURL(`${env.webUrl}/legal/${step.role === 'SELLER' ? 'SELLER_TERMS' : 'CUSTOMER_TERMS'}`)}
             >
               {terms.data?.title ?? 'Điều khoản sử dụng'}
             </Text>{' '}
             {'và đã đọc'}{' '}
-            <Text variant="bodySm" color={theme.primary} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
+            <Text variant="bodySm" color={theme.link} onPress={() => Linking.openURL(`${env.webUrl}/legal/PRIVACY_POLICY`)}>
               {privacy.data?.title ?? 'Chính sách quyền riêng tư'}
             </Text>
             .

@@ -91,7 +91,7 @@ export function BankPicker({ value, onChange, error }: { value: string; onChange
                     {item.name}
                   </Text>
                 </View>
-                {selected ? <Check size={18} color={theme.primary} /> : null}
+                {selected ? <Check size={18} color={theme.link} /> : null}
               </Pressable>
             )
           }}

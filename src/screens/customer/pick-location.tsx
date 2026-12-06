@@ -48,7 +48,7 @@ export default function PickLocationScreen() {
       <Card>
         {guest.location ? (
           <View style={[styles.picked, { backgroundColor: theme.surfaceMuted }]}>
-            <MapPin size={18} color={theme.primary} />
+            <MapPin size={18} color={theme.link} />
             <Text variant="bodySm" style={styles.flex}>
               {guest.location.formattedAddress}
             </Text>

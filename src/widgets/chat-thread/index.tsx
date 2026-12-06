@@ -139,7 +139,7 @@ export function ChatThread({ conversationId: given, vendorId, live, topInset = f
           ) : null}
           <View style={styles.inputRow}>
             <Pressable accessibilityRole="button" accessibilityLabel="Đính kèm ảnh" style={styles.iconButton} onPress={() => void pickImage()}>
-              <ImagePlus size={22} color={theme.primary} />
+              <ImagePlus size={22} color={theme.link} />
             </Pressable>
             <TextInput
               accessibilityLabel="Tin nhắn"
@@ -159,7 +159,7 @@ export function ChatThread({ conversationId: given, vendorId, live, topInset = f
               style={[styles.iconButton, { opacity: send.isPending || (!text.trim() && !image) ? 0.4 : 1 }]}
               onPress={submit}
             >
-              <Send size={22} color={theme.primary} />
+              <Send size={22} color={theme.link} />
             </Pressable>
           </View>
         </View>

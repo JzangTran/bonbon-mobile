@@ -45,7 +45,7 @@ export function AuthLink({ text, action, href, dismiss = false }: { text?: strin
         </Text>
       ) : null}
       <Link href={href} dismissTo={dismiss} accessibilityRole="link">
-        <Text variant="bodySm" color={theme.primary} style={styles.action}>
+        <Text variant="bodySm" color={theme.link} style={styles.action}>
           {action}
         </Text>
       </Link>

@@ -231,14 +231,14 @@ export default function CartScreen() {
           style={styles.sum}
         >
           <Text muted>Ưu đãi</Text>
-          <Text color={theme.primary} style={styles.money}>
+          <Text color={theme.link} style={styles.money}>
             {totals.voucherCode ? `${totals.voucherCode} · Đổi` : 'Chọn ưu đãi'}
           </Text>
         </Pressable>
         {totals.discount > 0 ? (
           <View style={styles.sum}>
             <Text muted>Giảm giá</Text>
-            <Text color={theme.primary} style={styles.money}>−{formatVnd(totals.discount)}</Text>
+            <Text color={theme.link} style={styles.money}>−{formatVnd(totals.discount)}</Text>
           </View>
         ) : null}
         {totals.voucherMinimum !== null ? (

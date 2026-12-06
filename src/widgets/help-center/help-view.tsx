@@ -16,7 +16,7 @@ export function HelpView({ url }: { url: string }) {
         onLoadEnd={() => setLoading(false)}
         style={[styles.flex, { backgroundColor: theme.background }]}
       />
-      {loading ? <ActivityIndicator style={StyleSheet.absoluteFill} color={theme.accent} /> : null}
+      {loading ? <ActivityIndicator style={StyleSheet.absoluteFill} color={theme.link} /> : null}
     </View>
   )
 }

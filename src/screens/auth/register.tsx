@@ -147,7 +147,7 @@ export default function RegisterScreen() {
         setError(problemMessage(problem))
         return
       }
-      setDone({ email: values.email, roleAdded: data?.status === 'ROLE_ADDED' })
+      setDone({ email: values.email, roleAdded: data?.status === 'ACCOUNT_LINKED' })
     },
     (errors) => {
       const first = (Object.keys(errors) as Field[]).map(stepOf).sort()[0]

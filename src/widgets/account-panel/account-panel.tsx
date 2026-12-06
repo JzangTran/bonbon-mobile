@@ -180,37 +180,104 @@ export function ProfileCard({ profile, bare }: { profile: Profile | undefined; b
   )
 }
 
+/**
+ * The customer and the seller account of one email are separate accounts with their own passwords. Linked, the app switches
+ * between them without signing in again; linking asks for the other account's password, and either side may unlink.
+ */
 export function RoleCard() {
   const { session, signIn } = useSession()
+  const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
-  const [switching, setSwitching] = useState(false)
-  if (!session) return null
+  const [busy, setBusy] = useState(false)
+  const [password, setPassword] = useState('')
+  const link = useQuery({
+    queryKey: ['account-link', session?.userId],
+    enabled: !!session && !session.team,
+    queryFn: async () => {
+      const { data, error: problem } = await api.GET('/api/auth/link')
+      if (!data) throw problem
+      return data
+    },
+  })
+  if (!session || session.team) return null
   const other: Role = session.role === 'CUSTOMER' ? 'SELLER' : 'CUSTOMER'
-  const holdsOther = session.availableRoles.includes(other)
+  const otherName = other === 'SELLER' ? 'tài khoản bán hàng' : 'tài khoản khách hàng'
 
-  const switchRole = async () => {
+  const switchAccount = async () => {
     setError(null)
-    setSwitching(true)
+    setBusy(true)
     const { data, error: problem } = await api.POST('/api/auth/switch-role', { body: { role: other } })
-    setSwitching(false)
+    setBusy(false)
     const tokens = data?.tokens
-    if (!tokens?.accessToken || !tokens.refreshToken) {
+    const user = data?.user
+    if (!tokens?.accessToken || !tokens.refreshToken || !user?.id) {
       setError(problemMessage(problem as unknown))
       return
     }
-    // The new role's route group replaces this one through the root layout's guards.
-    await signIn({ ...session, role: other, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken })
+    // The other account's route group replaces this one through the root layout's guards.
+    await signIn({
+      ...session,
+      userId: user.id,
+      email: user.email ?? session.email,
+      name: user.name ?? session.name,
+      role: other,
+      availableRoles: (user.availableRoles ?? [session.role, other]) as Role[],
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    })
   }
 
+  const refreshSessionRoles = async (linked: boolean) => {
+    await queryClient.invalidateQueries({ queryKey: ['account-link', session.userId] })
+    await signIn({ ...session, availableRoles: linked ? [session.role, other] : [session.role] })
+  }
+
+  const linkAccount = async () => {
+    setError(null)
+    setBusy(true)
+    const { data, error: problem } = await api.POST('/api/auth/link', { body: { password } })
+    setBusy(false)
+    if (!data) {
+      setError(problemMessage(problem as unknown))
+      return
+    }
+    setPassword('')
+    await refreshSessionRoles(true)
+  }
+
+  const unlink = async () => {
+    setError(null)
+    setBusy(true)
+    const { error: problem } = await api.DELETE('/api/auth/link')
+    setBusy(false)
+    if (problem) {
+      setError(problemMessage(problem as unknown))
+      return
+    }
+    await refreshSessionRoles(false)
+  }
+
+  const status = link.data
   return (
     <Card>
-      <Text variant="title3" accessibilityRole="header">Vai trò</Text>
+      <Text variant="title3" accessibilityRole="header">Tài khoản liên kết</Text>
       <Text variant="bodySm" muted>
-        Đang dùng với vai trò {ROLE_NAME[session.role].toLowerCase()}.
-        {holdsOther || other === 'SELLER' ? '' : ' Muốn đặt món? Đăng xuất rồi tạo tài khoản bằng cùng email và mật khẩu.'}
+        Đang dùng tài khoản {ROLE_NAME[session.role].toLowerCase()}.
+        {status?.linked ? ` Đã liên kết với ${otherName}, chuyển qua lại không cần đăng nhập lại.` : ''}
+        {status && !status.linked && status.otherAccountExists ? ` Email này có ${otherName}. Nhập mật khẩu của ${otherName} để liên kết.` : ''}
+        {status && !status.otherAccountExists && other === 'CUSTOMER' ? ' Muốn đặt món? Tạo tài khoản khách hàng bằng cùng email trên màn hình đăng ký.' : ''}
       </Text>
-      {holdsOther ? (
-        <Button title={`Chuyển sang ${ROLE_NAME[other]}`} variant="outline" loading={switching} onPress={switchRole} />
+      {status?.linked ? (
+        <>
+          <Button title={`Chuyển sang ${otherName}`} variant="outline" loading={busy} onPress={() => void switchAccount()} />
+          <Button title="Huỷ liên kết" variant="ghost" disabled={busy} onPress={() => void unlink()} />
+        </>
+      ) : null}
+      {status && !status.linked && status.otherAccountExists ? (
+        <>
+          <Input label={`Mật khẩu ${otherName}`} secureTextEntry autoComplete="current-password" value={password} onChangeText={setPassword} />
+          <Button title="Liên kết" variant="outline" loading={busy} disabled={!password} onPress={() => void linkAccount()} />
+        </>
       ) : null}
       <Notice tone="error" message={error} />
     </Card>

@@ -8,7 +8,7 @@ import { loadLastRole, teamOf, useSession, type Role } from '@/entities/session'
 import { GoogleSignIn } from '@/features/google-sign-in'
 import { api, problemCode, problemMessage, type components } from '@/shared/api'
 import { useLocale, useTx, type Tx } from '@/shared/i18n'
-import { Button, Captcha, Checkbox, Input, Notice, Text, spacing, useTheme, useFeedback } from '@/shared/ui'
+import { Button, Captcha, Checkbox, Chip, Input, Notice, Text, spacing, useTheme, useFeedback } from '@/shared/ui'
 import { AuthLink, AuthSheet, OrDivider } from '@/widgets/auth-sheet'
 
 /** A seller team signs in as `name:main` (main account) or `name:code` (member). */
@@ -37,7 +37,9 @@ export default function LoginScreen() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [resent, setResent] = useState(false)
-  const [roleChoice, setRoleChoice] = useState<{ roleToken: string; roles: Role[] } | null>(null)
+  // the customer and the seller account of one email are separate accounts with their own passwords
+  const [role, setRole] = useState<Role>('CUSTOMER')
+  useEffect(() => { void loadLastRole().then((last) => { if (last) setRole(last) }) }, [])
   const [remember, setRemember] = useState(true)
   const form = useForm<Values>({ mode: 'onTouched', resolver: zodResolver(schemaFor(tx)), defaultValues: { email: '', password: '' } })
   // a message left from the other language would not change with the rest of the screen
@@ -60,17 +62,6 @@ export default function LoginScreen() {
     }, { remember })
   }
 
-  const chooseRole = async (roleToken: string, role: Role) => {
-    setError(null)
-    const { data, error: problem } = await api.POST('/api/auth/select-role', { body: { role, roleToken } })
-    if (!data) {
-      setRoleChoice(null)
-      setError(problemMessage(problem as unknown))
-      return
-    }
-    await finish(data)
-  }
-
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null)
     setUnverifiedEmail(null)
@@ -87,22 +78,12 @@ export default function LoginScreen() {
       return
     }
     const { data, error: problem } = await api.POST('/api/auth/login', {
-      body: { ...values, captchaToken: captchaToken ?? undefined },
+      body: { ...values, role, captchaToken: captchaToken ?? undefined },
     })
     if (!data) {
       if (problemCode(problem) === 'CAPTCHA_REQUIRED') setNeedsCaptcha(true)
       if (problemCode(problem) === 'EMAIL_NOT_VERIFIED') setUnverifiedEmail(values.email)
       setError(problemMessage(problem))
-      return
-    }
-    if (data.needsRoleSelection && data.roleToken) {
-      const roles = (data.availableRoles ?? []) as Role[]
-      const last = await loadLastRole()
-      if (last && roles.includes(last)) {
-        await chooseRole(data.roleToken, last)
-      } else {
-        setRoleChoice({ roleToken: data.roleToken, roles })
-      }
       return
     }
     await finish(data)
@@ -114,26 +95,15 @@ export default function LoginScreen() {
     setResent(true)
   }
 
-  if (roleChoice) {
-    return (
-      <AuthSheet
-        title={tx('Bạn muốn vào với vai trò nào?', 'Which role do you want?')}
-        intro={tx('Có thể đổi lại bất cứ lúc nào trong phần Tài khoản. Lựa chọn được nhớ trên máy này.', 'You can change it any time in Account. The choice is remembered on this device.')}
-      >
-        {roleChoice.roles.map((role) => (
-          <Button key={role} title={role === 'CUSTOMER' ? tx('Khách hàng — đặt món', 'Customer — order food') : tx('Người bán — quản lý quán', 'Seller — run the shop')} size="lg" fullWidth variant={role === 'CUSTOMER' ? 'primary' : 'outline'}
-            onPress={() => chooseRole(roleChoice.roleToken, role)} />
-        ))}
-        <Notice tone="error" message={error} />
-      </AuthSheet>
-    )
-  }
-
   return (
     <AuthSheet
       title={tx('Đăng nhập', 'Sign in')}
       footer={<AuthLink text={tx('Bạn chưa có tài khoản?', "Don't have an account?")} action={tx('Tạo tài khoản ngay', 'Create one now')} href="/register" />}
     >
+      <View style={styles.roles}>
+        <Chip label={tx('Khách hàng', 'Customer')} selected={role === 'CUSTOMER'} onPress={() => setRole('CUSTOMER')} />
+        <Chip label={tx('Người bán', 'Seller')} selected={role === 'SELLER'} onPress={() => setRole('SELLER')} />
+      </View>
       <Controller control={form.control} name="email" render={({ field, fieldState }) => (
         <Input label={tx('Email', 'Email')} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username"
           value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
@@ -157,7 +127,7 @@ export default function LoginScreen() {
       <Button title={form.formState.isSubmitting ? tx('Đang đăng nhập…', 'Signing in…') : tx('Đăng nhập', 'Sign in')} size="lg" fullWidth
         loading={form.formState.isSubmitting} onPress={() => void onSubmit()} />
       <OrDivider />
-      <GoogleSignIn icon remember={remember} />
+      <GoogleSignIn icon remember={remember} role={role} />
     </AuthSheet>
   )
 }
@@ -165,4 +135,5 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   options: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  roles: { flexDirection: 'row', gap: spacing.sm },
 })

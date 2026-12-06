@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, StyleSheet, View } from 'react-native'
-import { loadLastRole, useSession, type Role } from '@/entities/session'
+import { useSession, type Role } from '@/entities/session'
 import { api, isApiProblem, problemCode, problemMessage, type components } from '@/shared/api'
 import { env } from '@/shared/config/env'
 import { useTx } from '@/shared/i18n'
@@ -14,7 +14,7 @@ type Step =
   | { kind: 'idle' }
   | { kind: 'signup'; email?: string; role: Role }
   | { kind: 'password'; captcha: boolean }
-  | { kind: 'pickRole'; roleToken: string; roles: Role[] }
+  | { kind: 'pickRole'; roles: Role[] }
 
 function useDocument(type: 'CUSTOMER_TERMS' | 'SELLER_TERMS' | 'PRIVACY_POLICY', enabled: boolean) {
   return useQuery({
@@ -29,9 +29,9 @@ function useDocument(type: 'CUSTOMER_TERMS' | 'SELLER_TERMS' | 'PRIVACY_POLICY',
 }
 
 /**
- * "Continue with Google" (login-oauth.md). {@code role} is set on the register screen (the role chosen there);
- * on the login screen it is left out, so an existing identity signs in with its roles, while a new one is asked
- * for a role and consent first, and an existing email/password account is linked with its password.
+ * "Continue with Google" (login-oauth.md) to the customer or the seller account of the email, whichever {@code role} names
+ * (the role chosen on the login or register screen). A new account is asked for consent first, and an existing
+ * email/password account of that role is linked with its password.
  */
 export function GoogleSignIn({ role, icon = false, remember = true }: { role?: Role; icon?: boolean; remember?: boolean }) {
   const theme = useTheme()
@@ -64,16 +64,6 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
     }, { remember })
   }
 
-  const chooseRole = async (roleToken: string, picked: Role) => {
-    const { data, error: problem } = await api.POST('/api/auth/select-role', { body: { role: picked, roleToken } })
-    if (!data) {
-      setStep({ kind: 'idle' })
-      setError(problemMessage(problem as unknown))
-      return
-    }
-    await finish(data)
-  }
-
   const submit = async (token: string, extras: Extras = {}) => {
     setError(null)
     setBusy(true)
@@ -82,13 +72,6 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
     })
     setBusy(false)
     if (data) {
-      if (data.needsRoleSelection && data.roleToken) {
-        const roles = ((data.availableRoles ?? []) as string[]).filter((r): r is Role => r === 'CUSTOMER' || r === 'SELLER')
-        const last = await loadLastRole()
-        if (last && roles.includes(last)) await chooseRole(data.roleToken, last)
-        else setStep({ kind: 'pickRole', roleToken: data.roleToken, roles })
-        return
-      }
       await finish(data)
       return
     }
@@ -97,6 +80,11 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
     if (code === 'OAUTH_SIGNUP_REQUIRED' || code === 'CONSENT_REQUIRED') {
       setStep({ kind: 'signup', email: extra.email, role: extras.role ?? role ?? 'CUSTOMER' })
       if (step.kind === 'signup') setError(problemMessage(problem))
+      return
+    }
+    if (code === 'ROLE_REQUIRED') {
+      const roles = ((problem as { roles?: string[] }).roles ?? []).filter((r): r is Role => r === 'CUSTOMER' || r === 'SELLER')
+      setStep({ kind: 'pickRole', roles })
       return
     }
     if (code === 'ACCOUNT_EXISTS_LINK_REQUIRED' && extra.linkMethod === 'PASSWORD') {
@@ -200,7 +188,7 @@ export function GoogleSignIn({ role, icon = false, remember = true }: { role?: R
               title={r === 'CUSTOMER' ? tx('Khách hàng — đặt món', 'Customer — order food') : tx('Người bán — quản lý quán', 'Seller — run the shop')}
               variant={r === 'CUSTOMER' ? 'primary' : 'outline'}
               fullWidth
-              onPress={() => chooseRole(step.roleToken, r)}
+              onPress={() => { if (idToken) void submit(idToken, { role: r }) }}
             />
           ))}
         </Card>

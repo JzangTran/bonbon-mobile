@@ -18,3 +18,17 @@ Rồi chạy demo đặt món:
 maestro test demo/dat-mon.yaml -e SHOP="Bếp Nhà Lan" -e DISH="Cơm tấm sườn"
 ```
 Quay video để dự phòng: `maestro record demo/dat-mon.yaml -e ...`.
+
+## Nhận hàng (nối tiếp giao đơn trên web)
+Sau khi quán bấm Giao đi (`npm run demo:giao-don` trong `web`):
+```powershell
+maestro test demo/nhan-hang.yaml -e SHOP="Bếp Nhà Lan"
+```
+Khách mở đơn ở tab Hoạt động, bấm "Đã nhận được món", đơn chuyển sang Đã giao.
+
+## Chuỗi demo đầy đủ
+1. Web `npm run demo:duyet-quan` (quản trị duyệt quán)
+2. `demo/dat-mon.yaml` (khách đặt món)
+3. Web `npm run demo:xac-nhan-don` (quán nhận đơn)
+4. Web `npm run demo:giao-don` (quán làm món và giao đi)
+5. `demo/nhan-hang.yaml` (khách xác nhận đã nhận món)

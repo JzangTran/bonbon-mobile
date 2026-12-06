@@ -1,0 +1,30 @@
+# Demo nhận hàng: khách mở đơn quán vừa giao đi (web/demo/giao-don.demo.ts) và xác nhận đã nhận món.
+# Chạy:  maestro test demo/nhan-hang.yaml          (SHOP để chọn đúng đơn của quán đó)
+appId: ${APP_ID}
+name: Nhận hàng
+env:
+  APP_ID: com.jzangtran.bonbon
+  SHOP: Bếp Nhà Lan
+---
+- launchApp
+- tapOn: "Hoạt động"
+# đơn của quán ở mục Đang diễn ra; nút mở đơn đọc là "Mở đơn <số> của <quán>"
+- extendedWaitUntil:
+    visible: "Mở đơn .* của ${SHOP}"
+    timeout: 15000
+- tapOn:
+    text: "Mở đơn .* của ${SHOP}"
+    index: 0
+- extendedWaitUntil:
+    visible: "Đã nhận được món"
+    timeout: 30000
+- takeScreenshot: nhan-hang-dang-giao
+- tapOn: "Đã nhận được món"
+- extendedWaitUntil:
+    visible: "Đặt lại đơn này"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Đã giao"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: nhan-hang-da-giao

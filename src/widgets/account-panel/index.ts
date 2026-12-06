@@ -1,2 +1,2 @@
-export { AccountPanel, FormActions, PasswordCard, ProfileCard, RoleCard, SessionCard, TeamCard, TextSizeCard } from './account-panel'
+export { AccountPanel, FormActions, PasswordCard, ProfileCard, RoleCard, SessionCard, TextSizeCard } from './account-panel'
 export { PrivacyCard } from './privacy-card'

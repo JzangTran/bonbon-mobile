@@ -17,15 +17,9 @@ export function useReauthenticate() {
   return useCallback(
     async (password: string): Promise<string | null> => {
       if (!session) return 'Phiên đăng nhập đã hết.'
-      const { data, error } = await api.POST('/api/auth/login', { body: { email: session.email, password } })
+      const { data, error } = await api.POST('/api/auth/login', { body: { email: session.email, password, role: session.role as Role } })
       if (!data) return problemMessage(error, 'Mật khẩu không đúng.')
-      let login = data
-      if (data.needsRoleSelection && data.roleToken) {
-        const { data: picked, error: pickError } = await api.POST('/api/auth/select-role', { body: { role: session.role, roleToken: data.roleToken } })
-        if (!picked) return problemMessage(pickError as unknown)
-        login = picked
-      }
-      const tokens = login.tokens
+      const tokens = data.tokens
       if (!tokens?.accessToken || !tokens.refreshToken) return 'Không đăng nhập lại được, hãy thử lại.'
       await signIn({ ...session, role: session.role as Role, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken })
       return null

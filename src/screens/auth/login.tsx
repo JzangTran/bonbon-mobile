@@ -34,59 +34,42 @@ export default function LoginScreen() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
   const [resent, setResent] = useState(false)
-  const [roleChoice, setRoleChoice] = useState<{ roleToken: string; roles: Role[] } | null>(null)
+  const [role, setRole] = useState<Role>('CUSTOMER')
   const [remember, setRemember] = useState(true)
   const form = useForm<Values>({ resolver: zodResolver(schemaFor(tx)), defaultValues: { email: '', password: '' } })
+  // the account the person used last time is the one offered first
+  useEffect(() => {
+    void loadLastRole().then((last) => last && setRole(last))
+  }, [])
   // a message left from the other language would not change with the rest of the screen
   useEffect(() => form.clearErrors(), [form, locale])
 
   const finish = async (data: LoginResponse) => {
     if (data.deletionCancelled) feedback.success(tx('Việc xoá tài khoản đã được huỷ vì bạn đăng nhập lại.', 'Your account deletion was cancelled because you signed in again.'))
     const { tokens, user } = data
-    const role = (user?.activeRole ?? tokens?.role) as Role | undefined
-    if (!tokens?.accessToken || !tokens.refreshToken || !user?.id || !role) return
+    const active = (user?.activeRole ?? tokens?.role ?? role) as Role
+    if (!tokens?.accessToken || !tokens.refreshToken || !user?.id) return
     await signIn({
       userId: user.id,
       email: user.email ?? '',
       name: user.name ?? '',
-      role,
-      availableRoles: ((user.availableRoles ?? [role]) as Role[]).filter((r) => r !== ('ADMIN' as Role)),
+      role: active,
+      availableRoles: ((user.availableRoles ?? [active]) as Role[]).filter((r) => r !== ('ADMIN' as Role)),
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     }, { remember })
-  }
-
-  const chooseRole = async (roleToken: string, role: Role) => {
-    setError(null)
-    const { data, error: problem } = await api.POST('/api/auth/select-role', { body: { role, roleToken } })
-    if (!data) {
-      setRoleChoice(null)
-      setError(problemMessage(problem as unknown))
-      return
-    }
-    await finish(data)
   }
 
   const onSubmit = form.handleSubmit(async (values) => {
     setError(null)
     setUnverifiedEmail(null)
     const { data, error: problem } = await api.POST('/api/auth/login', {
-      body: { ...values, captchaToken: captchaToken ?? undefined },
+      body: { ...values, role, captchaToken: captchaToken ?? undefined },
     })
     if (!data) {
       if (problemCode(problem) === 'CAPTCHA_REQUIRED') setNeedsCaptcha(true)
       if (problemCode(problem) === 'EMAIL_NOT_VERIFIED') setUnverifiedEmail(values.email)
       setError(problemMessage(problem))
-      return
-    }
-    if (data.needsRoleSelection && data.roleToken) {
-      const roles = (data.availableRoles ?? []) as Role[]
-      const last = await loadLastRole()
-      if (last && roles.includes(last)) {
-        await chooseRole(data.roleToken, last)
-      } else {
-        setRoleChoice({ roleToken: data.roleToken, roles })
-      }
       return
     }
     await finish(data)
@@ -98,26 +81,18 @@ export default function LoginScreen() {
     setResent(true)
   }
 
-  if (roleChoice) {
-    return (
-      <AuthSheet
-        title={tx('Bạn muốn vào với vai trò nào?', 'Which role do you want?')}
-        intro={tx('Có thể đổi lại bất cứ lúc nào trong phần Tài khoản. Lựa chọn được nhớ trên máy này.', 'You can change it any time in Account. The choice is remembered on this device.')}
-      >
-        {roleChoice.roles.map((role) => (
-          <Button key={role} title={role === 'CUSTOMER' ? tx('Khách hàng — đặt món', 'Customer — order food') : tx('Người bán — quản lý quán', 'Seller — run the shop')} size="lg" fullWidth variant={role === 'CUSTOMER' ? 'primary' : 'outline'}
-            onPress={() => chooseRole(roleChoice.roleToken, role)} />
-        ))}
-        <Notice tone="error" message={error} />
-      </AuthSheet>
-    )
-  }
-
   return (
     <AuthSheet
       title={tx('Đăng nhập', 'Sign in')}
       footer={<AuthLink text={tx('Bạn chưa có tài khoản?', "Don't have an account?")} action={tx('Tạo tài khoản ngay', 'Create one now')} href="/register" />}
     >
+      <View style={styles.roles}>
+        {(['CUSTOMER', 'SELLER'] as Role[]).map((r) => (
+          <View key={r} style={styles.flex}>
+            <Button title={r === 'CUSTOMER' ? tx('Khách hàng', 'Customer') : tx('Người bán', 'Seller')} variant={role === r ? 'primary' : 'outline'} fullWidth onPress={() => setRole(r)} />
+          </View>
+        ))}
+      </View>
       <Controller control={form.control} name="email" render={({ field, fieldState }) => (
         <Input label={tx('Email', 'Email')} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username"
           value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} error={fieldState.error?.message} />
@@ -141,12 +116,13 @@ export default function LoginScreen() {
       <Button title={form.formState.isSubmitting ? tx('Đang đăng nhập…', 'Signing in…') : tx('Đăng nhập', 'Sign in')} size="lg" fullWidth
         loading={form.formState.isSubmitting} onPress={() => void onSubmit()} />
       <OrDivider />
-      <GoogleSignIn icon remember={remember} />
+      <GoogleSignIn icon role={role} remember={remember} />
     </AuthSheet>
   )
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  roles: { flexDirection: 'row', gap: spacing.sm },
   options: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 })

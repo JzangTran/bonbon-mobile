@@ -1,0 +1,35 @@
+# Demo huỷ đơn: khách đặt một đơn (dùng lại demo/dat-mon.yaml) rồi huỷ khi quán chưa bắt đầu chuẩn bị.
+# Chạy:  maestro test demo/huy-don.yaml -e SHOP="Tên quán" -e DISH="Tên món"
+appId: ${APP_ID}
+name: Huỷ đơn
+env:
+  APP_ID: com.jzangtran.bonbon
+  SHOP: Bếp Nhà Lan
+  DISH: Cơm tấm sườn
+---
+- runFlow:
+    file: dat-mon.yaml
+    env:
+      APP_ID: ${APP_ID}
+      SHOP: ${SHOP}
+      DISH: ${DISH}
+# đang ở trang đơn, trạng thái Chờ quán xác nhận; huỷ miễn phí đến khi quán bắt đầu chuẩn bị
+- scrollUntilVisible:
+    element: "Huỷ đơn"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Huỷ đơn"
+- extendedWaitUntil:
+    visible: "Huỷ đơn này?"
+    timeout: 5000
+- takeScreenshot: huy-don-hoi-lai
+# nút trong hộp thoại Android có thể hiện chữ in hoa
+- tapOn: "(?i)huỷ đơn"
+- extendedWaitUntil:
+    visible: "Đặt lại đơn này"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Đã huỷ"
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: huy-don-da-huy

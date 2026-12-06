@@ -39,6 +39,13 @@ maestro test demo/chat-voi-quan.yaml -e SHOP="Bếp Nhà Lan"
 ```
 - `MESSAGE`: câu khách hỏi. `REPLY`: câu quán trả lời, phải trùng với `REPLY` bên web; cả hai đều có câu mặc định giống nhau.
 
+## Huỷ đơn
+Tự đặt một đơn mới bằng `dat-mon.yaml` rồi huỷ ngay, nên không cần chạy gì trên web.
+```powershell
+maestro test demo/huy-don.yaml -e SHOP="Bếp Nhà Lan" -e DISH="Cơm tấm sườn"
+```
+Khách huỷ được miễn phí đến khi quán bấm Bắt đầu chuẩn bị; sau đó nút Huỷ đơn biến mất.
+
 ## Chuỗi demo đầy đủ
 1. Web `npm run demo:duyet-quan` (quản trị duyệt quán)
 2. `demo/dat-mon.yaml` (khách đặt món)
@@ -48,3 +55,4 @@ maestro test demo/chat-voi-quan.yaml -e SHOP="Bếp Nhà Lan"
 6. `demo/danh-gia.yaml` (khách đánh giá quán)
 7. Web `npm run demo:tra-loi-danh-gia` (quán trả lời đánh giá)
 8. `demo/chat-voi-quan.yaml` cùng lúc với web `npm run demo:tra-loi-chat` (khách chat với quán)
+9. `demo/huy-don.yaml` (khách huỷ đơn khi quán chưa chuẩn bị)

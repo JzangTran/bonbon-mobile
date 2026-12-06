@@ -1,8 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { Banknote, ChevronRight } from 'lucide-react-native'
+import { Banknote, ChevronRight, Landmark } from 'lucide-react-native'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useMyOrder } from '@/entities/order'
-import { ProviderLogo } from '@/entities/payment-method'
 import { problemMessage } from '@/shared/api'
 import { formatVnd } from '@/shared/lib/format'
 import { Notice, Skeleton, SkeletonGroup, Text, fonts, radius, spacing, touchTarget, useTheme , PageHeader } from '@/shared/ui'
@@ -50,13 +49,15 @@ export default function PaymentDetailScreen() {
             <Line label="Phương thức thanh toán">
               <View style={styles.method}>
                 {online ? (
-                  <ProviderLogo provider="MOMO" size={24} />
+                  <View style={[styles.cash, { backgroundColor: theme.primarySubtle }]}>
+                    <Landmark size={14} color={theme.primary} />
+                  </View>
                 ) : (
                   <View style={[styles.cash, { backgroundColor: theme.successSubtle }]}>
                     <Banknote size={14} color={theme.success} />
                   </View>
                 )}
-                <Text style={styles.semi}>{online ? 'Ví MoMo' : 'Tiền mặt'}</Text>
+                <Text style={styles.semi}>{online ? 'Chuyển khoản' : 'Tiền mặt'}</Text>
               </View>
             </Line>
             <Line label="Ngày giờ">

@@ -95,7 +95,7 @@ export default function RegisterScreen() {
       setError(problemMessage(problem))
       return
     }
-    setDone({ email: values.email, roleAdded: data?.status === 'ROLE_ADDED' })
+    setDone({ email: values.email, roleAdded: false })
   })
 
   const signInLink = <AuthLink text={tx('Đã có tài khoản?', 'Already have an account?')} action={tx('Đăng nhập ngay', 'Sign in now')} href="/login" dismiss />

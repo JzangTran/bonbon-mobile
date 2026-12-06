@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { PAST_STATUSES, ACTIVE_STATUSES, useMyOrders } from '@/entities/order'
-import { isPaid } from '@/entities/payment-method'
+import { isPaid } from '@/entities/order'
 import { problemMessage } from '@/shared/api'
 import { formatDateTime } from '@/shared/lib/format'
 import { EmptyState, Notice, Skeleton, SkeletonGroup, Text, spacing, useTheme , PageHeader } from '@/shared/ui'

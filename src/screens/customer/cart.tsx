@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useAddresses } from '@/entities/address'
 import { lineTotal, unitPrice, useCart } from '@/entities/cart'
 import { useSession } from '@/entities/session'
-import { canPayOnline, newIdempotencyKey, openMomo, usePlaceOrder } from '@/entities/order'
+import { canPayOnline, newIdempotencyKey, usePlaceOrder } from '@/entities/order'
 import { registerForPush } from '@/features/push'
 import { problemCode, problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
@@ -15,7 +15,7 @@ import { Button, Card, Input, Notice, Screen, Text, fonts, radius, spacing, touc
 
 /**
  * The cart and checkout (place-order.md): the customer reviews the lines, picks one of their addresses, adds a
- * delivery note, chooses cash on delivery or MoMo and places the order. Prices shown here are a preview; the server prices the order.
+ * delivery note, chooses cash on delivery or bank transfer and places the order. Prices shown here are a preview; the server prices the order.
  * A guest fills the cart too; placing the order is where they sign in (the cart stays on the phone meanwhile).
  */
 const PAY_KEY = 'bonbon.lastPaymentMethod'
@@ -32,14 +32,14 @@ export default function CartScreen() {
   const place = usePlaceOrder()
   const [note, setNote] = useState('')
   const [chosenAddress, setChosenAddress] = useState<string | null>(null)
-  const [method, setMethodState] = useState<'COD' | 'ONLINE' | 'BANK_TRANSFER'>('COD')
+  const [method, setMethodState] = useState<'COD' | 'ONLINE'>('COD')
   // the last way the customer paid is the default next time (recognition over recall)
   useEffect(() => {
     void AsyncStorage.getItem(PAY_KEY).then((v) => {
-      if (v === 'COD' || v === 'ONLINE' || v === 'BANK_TRANSFER') setMethodState(v)
+      if (v === 'COD' || v === 'ONLINE') setMethodState(v)
     })
   }, [])
-  const setMethod = (m: 'COD' | 'ONLINE' | 'BANK_TRANSFER') => {
+  const setMethod = (m: 'COD' | 'ONLINE') => {
     setMethodState(m)
     void AsyncStorage.setItem(PAY_KEY, m)
   }
@@ -56,7 +56,7 @@ export default function CartScreen() {
   const list = addresses.data ?? []
   const address = list.find((a) => a.id === chosenAddress) ?? list.find((a) => a.isDefault) ?? list[0]
   const { totals, shop } = cart
-  // MoMo only takes 1.000 to 50.000.000 ₫; a total outside that is paid at the door.
+  // an online order must be 1.000 to 50.000.000 ₫; a total outside that is paid at the door.
   const onlineAllowed = canPayOnline(totals.grandTotal)
   const payMethod = method === 'ONLINE' && !onlineAllowed ? 'COD' : method
   const canOrder = Boolean(address) && totals.count > 0 && !totals.belowMinimum
@@ -100,22 +100,16 @@ export default function CartScreen() {
           void registerForPush({ ask: true })
           feedback.success(
             payMethod === 'ONLINE'
-              ? `Đã tạo đơn #${order.number}. Hoàn tất thanh toán MoMo để quán nhận đơn; quá hạn thì đơn tự huỷ.`
-              : payMethod === 'BANK_TRANSFER'
-                ? `Đã gửi đơn #${order.number} tới quán. Chuyển khoản theo mã bên dưới; đơn tự chuyển sang đã thanh toán khi quán nhận được tiền.`
-                : `Đã gửi đơn #${order.number} tới quán. Quán xác nhận trong vài phút; bạn trả tiền mặt khi nhận món.`,
+              ? `Đã tạo đơn #${order.number}. Chuyển khoản theo mã ở trang đơn để quán nhận đơn; quá hạn thì đơn tự huỷ.`
+              : `Đã gửi đơn #${order.number} tới quán. Quán xác nhận trong vài phút; bạn trả tiền mặt khi nhận món.`,
           )
           router.replace({ pathname: '/customer/order', params: { id: order.id } })
-          // The order screen waits for the server to confirm the payment; this only takes the customer to MoMo.
-          if (payMethod === 'ONLINE') void openMomo(order.payment)
         },
         // The cart or the shop may change before the next try, and then it is a different order.
         onError: (problem) => {
           setKey(newIdempotencyKey())
           // a voucher that no longer applies comes off, so the next try shows the real total
           if (problemCode(problem)?.startsWith('VOUCHER_')) cart.setVoucher(null)
-          // this shop has no bank account VietQR knows: back to cash, the customer sees why in the toast
-          if (problemCode(problem) === 'BANK_TRANSFER_UNAVAILABLE') setMethod('COD')
         },
       },
     )
@@ -200,15 +194,9 @@ export default function CartScreen() {
           { id: 'COD' as const, title: 'Tiền mặt khi nhận hàng', hint: 'Trả cho quán khi món được giao tới.', enabled: true },
           {
             id: 'ONLINE' as const,
-            title: 'Ví MoMo',
-            hint: onlineAllowed ? 'Thanh toán ngay trong ứng dụng MoMo, quán chỉ thấy đơn sau khi bạn trả.' : 'MoMo chỉ nhận đơn từ 1.000 ₫ đến 50.000.000 ₫.',
-            enabled: onlineAllowed,
-          },
-          {
-            id: 'BANK_TRANSFER' as const,
             title: 'Chuyển khoản ngân hàng',
-            hint: 'Quét mã VietQR bằng ứng dụng ngân hàng, tiền vào thẳng tài khoản của quán.',
-            enabled: true,
+            hint: onlineAllowed ? 'Quét mã VietQR bằng ứng dụng ngân hàng, tiền vào tài khoản bonbon; quán chỉ thấy đơn sau khi bạn chuyển.' : 'Chuyển khoản chỉ nhận đơn từ 1.000 ₫ đến 50.000.000 ₫.',
+            enabled: onlineAllowed,
           },
         ].map((option) => {
           const selected = payMethod === option.id
@@ -276,7 +264,7 @@ export default function CartScreen() {
           <Button title="Đăng nhập để đặt món" size="lg" fullWidth onPress={() => router.push('/login')} />
         ) : (
           <>
-            <Button title={`${payMethod === 'ONLINE' ? 'Thanh toán MoMo' : 'Đặt đơn'} · ${formatVnd(totals.grandTotal)}`} size="lg" fullWidth disabled={!canOrder} loading={place.isPending} onPress={submit} />
+            <Button title={`${payMethod === 'ONLINE' ? 'Đặt đơn và chuyển khoản' : 'Đặt đơn'} · ${formatVnd(totals.grandTotal)}`} size="lg" fullWidth disabled={!canOrder} loading={place.isPending} onPress={submit} />
             {/* a disabled button says what is missing (UX checklist 20) */}
             {!address && !addresses.isPending ? (
               <Text variant="bodySm" tone="secondary" style={styles.why}>

@@ -210,6 +210,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/merchant/shop/payout-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đổi tài khoản nhận tiền
+         * @description Áp dụng ngay cho mã VietQR khách chuyển khoản và cho các lần nền tảng chi trả. Cần đăng nhập trong 10 phút gần nhất; chỉ tài khoản cửa hàng (không phải tài khoản chính hay thành viên). Tài khoản cũ được giữ làm lịch sử; chủ quán nhận thông báo. Nếu quán dùng SePay, nhớ liên kết tài khoản mới trong SePay.
+         *
+         *     **Cần đăng nhập**, quyền `vendor:create`.
+         */
+        put: operations["changeMyPayoutAccount"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/merchant/shop/opening-hours": {
         parameters: {
             query?: never;
@@ -395,6 +417,28 @@ export interface paths {
          *     **Cần đăng nhập**, quyền `conversation:write`.
          */
         delete: operations["deleteQuickReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/merchant/payments/sepay/sub-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đặt mã tài khoản ảo SePay
+         * @description Với ngân hàng mà SePay chỉ báo giao dịch có nội dung bắt đầu bằng `SEVQR TKP<mã VA>` (ví dụ VietinBank cá nhân), quán nhập mã VA SePay cấp; từ đó nội dung VietQR của đơn là `SEVQR TKP<mã> BONBON<số đơn>`. Để trống để bỏ.
+         *
+         *     **Cần đăng nhập**, quyền `vendor:write`.
+         */
+        put: operations["setSepaySubAccount"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2212,28 +2256,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me/account/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Xoá tài khoản
-         * @description Cần đăng nhập trong 10 phút gần nhất, gõ `DELETE` hoặc đúng email, và mật khẩu nếu tài khoản có mật khẩu. Mọi phiên đăng nhập và thiết bị nhận thông báo kết thúc ngay. Sau số ngày chờ (mặc định 7) tài khoản được ẩn danh tại chỗ: tên, email, số điện thoại, ảnh, mật khẩu, địa chỉ giao hàng, cách đăng nhập và tuỳ chọn thông báo bị xoá; đơn hàng, thanh toán, sổ cái, đánh giá và tin nhắn được giữ dưới tên "Người dùng đã xóa". Đăng nhập lại trong thời gian chờ sẽ huỷ việc xoá (phản hồi đăng nhập có `deletionCancelled`).
-         *
-         *     **Cần đăng nhập.**
-         */
-        post: operations["deleteMyAccount"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/legal/accept": {
         parameters: {
             query?: never;
@@ -2294,6 +2316,50 @@ export interface paths {
          *     **Không cần đăng nhập.**
          */
         post: operations["optimizeTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/developer/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đăng nhập trang dành cho lập trình viên
+         * @description Chỉ tài khoản đã được duyệt. Token có quyền `api-docs:read` để đọc `GET /v3/api-docs`.
+         *
+         *     **Không cần đăng nhập.**
+         */
+        post: operations["developerLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/developer/access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Xin truy cập tài liệu API
+         * @description Gửi đội ngũ phát triển. Không ai tự đăng ký được: quản trị viên duyệt rồi mới đăng nhập được trang dành cho lập trình viên. Ba yêu cầu một ngày mỗi địa chỉ IP.
+         *
+         *     **Không cần đăng nhập.**
+         */
+        post: operations["requestDeveloperAccess"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2410,8 +2476,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Đổi vai trò
-         * @description Đổi giữa khách và người bán trong cùng một tài khoản; nhận cặp token mới cho vai trò kia.
+         * Chuyển sang tài khoản đã liên kết
+         * @description Chuyển giữa tài khoản khách hàng và tài khoản bán hàng đã liên kết mà không cần đăng nhập lại; nhận cặp token mới của tài khoản kia. Phiên hiện tại vẫn giữ nguyên.
          *
          *     **Không cần đăng nhập.**
          */
@@ -2438,28 +2504,6 @@ export interface paths {
          *     **Không cần đăng nhập.**
          */
         post: operations["setInitialPassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/select-role": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Chọn vai trò sau đăng nhập
-         * @description Dùng `roleToken` từ bước đăng nhập (hiệu lực ngắn) để lấy token cho vai trò đã chọn.
-         *
-         *     **Không cần đăng nhập.**
-         */
-        post: operations["selectRole"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2521,7 +2565,7 @@ export interface paths {
         put?: never;
         /**
          * Đăng ký
-         * @description Tạo tài khoản và gửi thư xác thực (201). Nếu gọi kèm access token của một tài khoản đã xác thực, vai trò mới được thêm vào chính tài khoản đó (200) thay vì tạo tài khoản thứ hai.
+         * @description Tạo tài khoản khách hàng hoặc tài khoản bán hàng với mật khẩu riêng và gửi thư xác thực (201). Một email có thể có cả hai loại, mỗi loại một tài khoản. Nếu gọi kèm access token của tài khoản loại kia, tài khoản mới dùng email của phiên, được xác thực ngay, liên kết với tài khoản đang đăng nhập và phản hồi kèm token của tài khoản mới (200, `ACCOUNT_LINKED`).
          *
          *     **Không cần đăng nhập.**
          */
@@ -2741,7 +2785,7 @@ export interface paths {
         put?: never;
         /**
          * Đăng nhập bằng email
-         * @description Nếu tài khoản giữ cả vai trò khách và người bán, phản hồi có `needsRoleSelection` và `roleToken` thay vì token: gọi tiếp `select-role`. Sai mật khẩu nhiều lần thì phải kèm `captchaToken`.
+         * @description Gửi `role` để chọn tài khoản khách hàng (CUSTOMER) hay tài khoản bán hàng (SELLER) của email. Không gửi `role` thì mật khẩu quyết định tài khoản; nếu mật khẩu mở được cả hai thì trả ROLE_REQUIRED. Sai mật khẩu nhiều lần thì phải kèm `captchaToken`.
          *
          *     **Không cần đăng nhập.**
          */
@@ -2763,12 +2807,46 @@ export interface paths {
         put?: never;
         /**
          * Đăng nhập bằng Google
-         * @description Gửi ID token của Google. Email chưa có tài khoản thì cần thêm vai trò và văn bản đã đồng ý để tạo tài khoản. Email đã có tài khoản bằng mật khẩu và đã xác thực thì cần mật khẩu đó để liên kết (không bao giờ liên kết ngầm). Email có tài khoản nhưng chưa từng xác thực thì Google được coi là bằng chứng sở hữu: email thành đã xác thực, mật khẩu cũ bị xóa (có thể do người khác đặt trước), Google được liên kết và người dùng đăng nhập luôn; đặt lại mật khẩu bằng "Quên mật khẩu" nếu muốn dùng.
+         * @description Gửi ID token của Google kèm `role` (CUSTOMER hoặc SELLER) để chọn tài khoản của email; một tài khoản Google đăng nhập được cả hai tài khoản. Không gửi `role` mà email có cả hai thì trả ROLE_REQUIRED. Email chưa có tài khoản loại đó thì cần thêm vai trò và văn bản đã đồng ý để tạo tài khoản. Email đã có tài khoản bằng mật khẩu và đã xác thực thì cần mật khẩu đó để liên kết (không bao giờ liên kết ngầm). Email có tài khoản nhưng chưa từng xác thực thì Google được coi là bằng chứng sở hữu: email thành đã xác thực, mật khẩu cũ bị xóa (có thể do người khác đặt trước), Google được liên kết và người dùng đăng nhập luôn; đặt lại mật khẩu bằng "Quên mật khẩu" nếu muốn dùng.
          *
          *     **Không cần đăng nhập.**
          */
         post: operations["loginWithGoogle"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trạng thái liên kết tài khoản
+         * @description Tài khoản đang đăng nhập đã liên kết với tài khoản loại kia (khách hàng hoặc bán hàng) chưa, và email này đã có tài khoản loại kia chưa.
+         *
+         *     **Không cần đăng nhập.**
+         */
+        get: operations["getAccountLink"];
+        put?: never;
+        /**
+         * Liên kết với tài khoản kia
+         * @description Liên kết tài khoản đang đăng nhập với tài khoản loại kia của cùng email, bằng mật khẩu của tài khoản kia hoặc ID token Google đã dùng để đăng nhập tài khoản đó. Sau khi liên kết, `switch-role` chuyển qua lại mà không cần đăng nhập lại. Hai tài khoản vẫn giữ mật khẩu riêng.
+         *
+         *     **Không cần đăng nhập.**
+         */
+        post: operations["linkAccount"];
+        /**
+         * Huỷ liên kết tài khoản
+         * @description Bỏ liên kết giữa hai tài khoản; mỗi tài khoản vẫn đăng nhập được bằng mật khẩu riêng. Không có liên kết thì không làm gì.
+         *
+         *     **Không cần đăng nhập.**
+         */
+        delete: operations["unlinkAccount"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2807,7 +2885,7 @@ export interface paths {
         put?: never;
         /**
          * Email này đã có tài khoản chưa
-         * @description Bước đầu của đăng ký người bán. `NEW`: chưa có tài khoản, nhập thông tin để tạo. `ACCOUNT`: đã có tài khoản khách, nhập mật khẩu của tài khoản đó để thêm vai trò người bán. `SELLER`: đã là người bán, đăng nhập. `EXTERNAL_ONLY`: tài khoản không có mật khẩu (Google), thêm vai trò trong ứng dụng. Giới hạn số lần theo IP.
+         * @description Bước đầu của đăng ký người bán. `NEW`: email chưa có tài khoản bán hàng, nhập thông tin để tạo (tài khoản khách hàng cùng email, nếu có, không bị ảnh hưởng). `SELLER`: email đã có tài khoản bán hàng, đăng nhập. Giới hạn số lần theo IP.
          *
          *     **Không cần đăng nhập.**
          */
@@ -3568,6 +3646,72 @@ export interface paths {
          *     **Cần đăng nhập**, quyền `dish:moderate`.
          */
         post: operations["flagDishCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/developer-access-requests/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thu hồi quyền truy cập API
+         * @description Bỏ vai trò lập trình viên và đăng xuất mọi phiên của tài khoản; vai trò khách hoặc người bán vẫn giữ.
+         *
+         *     **Cần đăng nhập**, quyền `developer-access:decide`.
+         */
+        post: operations["revokeDeveloperAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/developer-access-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Từ chối yêu cầu truy cập API
+         * @description Người gửi nhận email kèm lý do.
+         *
+         *     **Cần đăng nhập**, quyền `developer-access:decide`.
+         */
+        post: operations["rejectDeveloperAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/developer-access-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duyệt yêu cầu truy cập API
+         * @description Email mới thì tạo tài khoản và gửi liên kết đặt mật khẩu; email đã có tài khoản khách hoặc người bán thì thêm vai trò lập trình viên. Người gửi nhận email báo kết quả.
+         *
+         *     **Cần đăng nhập**, quyền `developer-access:decide`.
+         */
+        post: operations["approveDeveloperAccess"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5000,28 +5144,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me/account/deletion-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Có xoá được tài khoản không
-         * @description Danh sách việc còn chặn: đơn đang làm, khiếu nại hoặc phiếu hỗ trợ chưa xong, cửa hàng chưa đóng. `link` cho biết nơi xử lý từng việc. Xoá áp dụng cho cả tài khoản (cả vai trò khách và người bán). Còn cho biết số ngày chờ và có cần mật khẩu không.
-         *
-         *     **Cần đăng nhập.**
-         */
-        get: operations["checkAccountDeletion"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/legal/pending": {
         parameters: {
             query?: never;
@@ -6100,6 +6222,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/developer-access-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Yêu cầu truy cập API
+         * @description Mặc định các yêu cầu đang chờ, mới nhất trước.
+         *
+         *     **Cần đăng nhập**, quyền `developer-access:decide`.
+         */
+        get: operations["listDeveloperAccessRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/data-requests": {
         parameters: {
             query?: never;
@@ -6828,6 +6972,13 @@ export interface components {
             /** Format: double */
             lng?: number;
         };
+        /** @description Tài khoản ngân hàng mới nhận tiền: tiền khách chuyển khoản (VietQR) và tiền nền tảng chi trả. */
+        PayoutAccountChangeRequest: {
+            /** @description Tên ngân hàng trong danh sách VietQR. */
+            bankName: string;
+            accountNumber: string;
+            accountHolderName: string;
+        };
         ShopOpeningHoursRequest: {
             openingHours: components["schemas"]["OpeningWindowInput"][];
         };
@@ -6872,6 +7023,55 @@ export interface components {
             id?: string;
             shortcut?: string;
             text?: string;
+        };
+        /** @description Mã tài khoản ảo (VA) SePay cấp cho tài khoản ngân hàng của quán; để trống để bỏ. */
+        SepaySubAccountRequest: {
+            /**
+             * @description 1–10 chữ cái hoặc chữ số, ví dụ `2BO`; không gồm tiền tố `TKP`.
+             * @example 2BO
+             */
+            code?: string;
+        };
+        SepayEvent: {
+            /**
+             * Format: int64
+             * @description UUID.
+             */
+            sepayId?: number;
+            /**
+             * Format: int64
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            amount?: number;
+            content?: string;
+            /** Format: int64 */
+            orderNumber?: number;
+            /** @description `PAID` đã ghi nhận; `NOT_FOUND` không có đơn; `NOT_A_BANK_TRANSFER`; `ALREADY_PAID`; `AMOUNT_SHORT` thiếu tiền; `NO_CODE` nội dung không có mã đơn; `OUTGOING` tiền ra. */
+            outcome?: string;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            receivedAt?: string;
+        };
+        SepayStatus: {
+            connected?: boolean;
+            /** @description Địa chỉ nhận webhook để dán vào SePay. */
+            webhookUrl?: string;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            connectedAt?: string;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            lastEventAt?: string;
+            /** @description Mã tài khoản ảo (VA) SePay của quán, ví dụ `2BO`; có thì nội dung chuyển khoản bắt đầu bằng `SEVQR TKP<mã>`. */
+            subAccount?: string;
+            /** @description Mười giao dịch gần nhất SePay báo về. */
+            recent?: components["schemas"]["SepayEvent"][];
         };
         OptionGroupRequest: {
             name: string;
@@ -7353,7 +7553,7 @@ export interface components {
             /** Format: int64 */
             expiresIn?: number;
             /** @enum {string} */
-            role?: "CUSTOMER" | "SELLER" | "ADMIN";
+            role?: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
             user?: components["schemas"]["UserSummary"];
         };
         UserSummary: {
@@ -7365,8 +7565,8 @@ export interface components {
             email?: string;
             name?: string;
             /** @enum {string} */
-            activeRole?: "CUSTOMER" | "SELLER" | "ADMIN";
-            availableRoles?: ("CUSTOMER" | "SELLER" | "ADMIN")[];
+            activeRole?: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
+            availableRoles?: ("CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER")[];
             /** @description Chỉ có với phiên của tài khoản chính hoặc thành viên: ai đăng nhập, cửa hàng đang làm việc và các cửa hàng được chọn. */
             team?: components["schemas"]["TeamSession"];
         };
@@ -7480,9 +7680,7 @@ export interface components {
             captchaToken?: string;
         };
         LoginResponse: {
-            needsRoleSelection?: boolean;
-            availableRoles?: ("CUSTOMER" | "SELLER" | "ADMIN")[];
-            roleToken?: string;
+            availableRoles?: ("CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER")[];
             tokens?: components["schemas"]["TokenResponse"];
             user?: components["schemas"]["UserSummary"];
             /** @description true khi tài khoản đang chờ xoá và lần đăng nhập này đã huỷ việc xoá; rỗng trong các trường hợp khác. */
@@ -8266,21 +8464,6 @@ export interface components {
             /** @description Liên kết tải tệp dữ liệu (15 phút), chỉ với yêu cầu tải dữ liệu đã xong trong 7 ngày. */
             downloadUrl?: string;
         };
-        DeleteAccountRequest: {
-            /** @description Gõ `DELETE` hoặc đúng email của tài khoản. */
-            confirmation: string;
-            /** @description Mật khẩu hiện tại; bắt buộc với tài khoản có mật khẩu. */
-            password?: string;
-        };
-        AccountDeletionScheduled: {
-            /**
-             * Format: date-time
-             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
-             */
-            executesAt?: string;
-            /** Format: int32 */
-            graceDays?: number;
-        };
         AcceptLegalDocumentsRequest: {
             /** @description Id của các văn bản đang chờ đồng ý, đúng như `GET /api/legal/pending`. */
             documentIds: string[];
@@ -8329,6 +8512,31 @@ export interface components {
             /** Format: double */
             durationMinutes?: number;
         };
+        DeveloperLogin: {
+            email: string;
+            password: string;
+            captchaToken?: string;
+        };
+        /** @description Gửi đội ngũ phát triển; quản trị viên duyệt rồi mới vào được trang tài liệu API. */
+        DeveloperAccessRequestCreate: {
+            name: string;
+            email: string;
+            /** @description Công ty hoặc nhóm, không bắt buộc. */
+            company?: string;
+            /** @description Trang web hoặc kho mã, không bắt buộc; phải bắt đầu bằng https://. */
+            website?: string;
+            /** @description Bạn định dùng API để làm gì, 20–1000 ký tự. */
+            purpose: string;
+            captchaToken?: string;
+        };
+        DeveloperAccessRequestReceived: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            status?: string;
+        };
         /** @description Tin nhắn mới nhất của cuộc trò chuyện, để hiện xem trước. */
         ConversationLastMessage: {
             /** @description Chữ của tin nhắn; rỗng nếu chỉ có ảnh. */
@@ -8371,8 +8579,7 @@ export interface components {
         };
         RoleRequest: {
             /** @enum {string} */
-            role: "CUSTOMER" | "SELLER" | "ADMIN";
-            roleToken?: string;
+            role: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
         };
         SetPassword: {
             token: string;
@@ -8390,15 +8597,14 @@ export interface components {
             password?: string;
             name?: string;
             /** @enum {string} */
-            role: "CUSTOMER" | "SELLER" | "ADMIN";
+            role: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
             acceptedDocumentIds?: string[];
             marketingConsent?: boolean;
             captchaToken?: string;
-            alsoCustomer?: boolean;
         };
         RegisterResponse: {
             /** @enum {string} */
-            status?: "VERIFICATION_SENT" | "ROLE_ADDED";
+            status?: "VERIFICATION_SENT" | "ACCOUNT_LINKED";
             tokens?: components["schemas"]["TokenResponse"];
         };
         RefreshRequest: {
@@ -8467,24 +8673,49 @@ export interface components {
             email: string;
             password: string;
             captchaToken?: string;
+            /**
+             * @description CUSTOMER hoặc SELLER: tài khoản nào của email này. Ứng dụng khách gửi CUSTOMER, trang người bán gửi SELLER.
+             * @enum {string}
+             */
+            role?: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
         };
         OAuthLoginRequest: {
             /** @enum {string} */
-            provider: "GOOGLE" | "FACEBOOK";
+            provider: "GOOGLE";
             token: string;
             /** @enum {string} */
-            role?: "CUSTOMER" | "SELLER" | "ADMIN";
+            role?: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
             acceptedDocumentIds?: string[];
             marketingConsent?: boolean;
             password?: string;
             captchaToken?: string;
+        };
+        AccountLinkRequest: {
+            /** @description Mật khẩu của tài khoản kia (cùng email). Bỏ trống khi dùng `googleToken`. */
+            password?: string;
+            /** @description ID token Google đã dùng để đăng nhập tài khoản kia. */
+            googleToken?: string;
+            captchaToken?: string;
+        };
+        AccountLinkStatus: {
+            /** @description Đã liên kết với tài khoản kia hay chưa. */
+            linked?: boolean;
+            /**
+             * @description Loại tài khoản kia: CUSTOMER khi đang ở tài khoản bán hàng và ngược lại.
+             * @enum {string}
+             */
+            otherRole?: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
+            /** @description Email đang có tài khoản loại kia, đã liên kết hay chưa. */
+            otherAccountExists?: boolean;
+            /** @description Email của tài khoản đã liên kết; rỗng khi chưa liên kết. */
+            linkedEmail?: string;
         };
         EmailStatusRequest: {
             email: string;
         };
         EmailStatusResponse: {
             /** @enum {string} */
-            status?: "NEW" | "ACCOUNT" | "SELLER" | "EXTERNAL_ONLY";
+            status?: "NEW" | "SELLER";
         };
         AdminTicketReplyRequest: {
             /** @description Câu trả lời, tối đa 2.000 ký tự. */
@@ -9218,6 +9449,10 @@ export interface components {
              */
             deadlineAt?: string;
         };
+        DeveloperAccessReject: {
+            /** @description Người gửi đọc được lý do, 1–500 ký tự. */
+            reason: string;
+        };
         RevealedCustomerContact: {
             email?: string;
             phone?: string;
@@ -9283,7 +9518,7 @@ export interface components {
             email?: string;
             name?: string;
             /** @enum {string} */
-            role?: "CUSTOMER" | "SELLER" | "ADMIN";
+            role?: "CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER";
         };
         /** @description MoMo: the phone number of the MoMo wallet. */
         LinkPaymentMethodRequest: {
@@ -9511,7 +9746,7 @@ export interface components {
             phone?: string;
             avatarUrl?: string;
             hasPassword?: boolean;
-            roles?: ("CUSTOMER" | "SELLER" | "ADMIN")[];
+            roles?: ("CUSTOMER" | "SELLER" | "ADMIN" | "DEVELOPER")[];
         };
         AddressUpdateRequest: {
             label?: string;
@@ -10085,45 +10320,6 @@ export interface components {
             /** Format: date-time */
             at?: string;
         };
-        SepayEvent: {
-            /**
-             * Format: int64
-             * @description UUID.
-             */
-            sepayId?: number;
-            /**
-             * Format: int64
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            amount?: number;
-            content?: string;
-            /** Format: int64 */
-            orderNumber?: number;
-            /** @description `PAID` đã ghi nhận; `NOT_FOUND` không có đơn; `NOT_A_BANK_TRANSFER`; `ALREADY_PAID`; `AMOUNT_SHORT` thiếu tiền; `NO_CODE` nội dung không có mã đơn; `OUTGOING` tiền ra. */
-            outcome?: string;
-            /**
-             * Format: date-time
-             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
-             */
-            receivedAt?: string;
-        };
-        SepayStatus: {
-            connected?: boolean;
-            /** @description Địa chỉ nhận webhook để dán vào SePay. */
-            webhookUrl?: string;
-            /**
-             * Format: date-time
-             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
-             */
-            connectedAt?: string;
-            /**
-             * Format: date-time
-             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
-             */
-            lastEventAt?: string;
-            /** @description Mười giao dịch gần nhất SePay báo về. */
-            recent?: components["schemas"]["SepayEvent"][];
-        };
         ShopOrderPage: {
             items?: components["schemas"]["ShopOrderSummary"][];
             /** Format: int32 */
@@ -10419,29 +10615,6 @@ export interface components {
             size?: number;
             /** Format: int64 */
             total?: number;
-        };
-        AccountDeletionBlocker: {
-            /** @description ORDERS_IN_PROGRESS, OPEN_CASES, OPEN_TICKETS hoặc SHOP_NOT_CLOSED. */
-            code?: string;
-            message?: string;
-            /** @description Nơi xử lý: ORDERS, ORDER_CASES, SUPPORT_TICKETS hoặc CLOSE_SHOP. */
-            link?: string;
-            /** Format: int64 */
-            count?: number;
-        };
-        AccountDeletionCheck: {
-            /** @description Có thể xoá ngay bây giờ: không còn gì chặn. */
-            allowed?: boolean;
-            blockers?: components["schemas"]["AccountDeletionBlocker"][];
-            /**
-             * Format: int32
-             * @description Số ngày chờ trước khi xoá thật; đăng nhập lại trong thời gian này sẽ huỷ việc xoá.
-             */
-            graceDays?: number;
-            /** @description Tài khoản dùng mật khẩu thì phải nhập lại mật khẩu để xoá; tài khoản chỉ đăng nhập bằng Google thì không. */
-            needsPassword?: boolean;
-            /** @description Từ cần gõ để xác nhận: `DELETE` hoặc đúng email đăng nhập. */
-            confirmationEmail?: string;
         };
         /** @description Một văn bản người dùng phải đồng ý lại. */
         PendingLegalDocument: {
@@ -11719,6 +11892,47 @@ export interface components {
              */
             lastAskedAt?: string;
         };
+        AdminDeveloperAccessPage: {
+            items?: components["schemas"]["AdminDeveloperAccessRequest"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        /** @description `status`: PENDING, APPROVED, REJECTED, REVOKED. */
+        AdminDeveloperAccessRequest: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            name?: string;
+            email?: string;
+            company?: string;
+            website?: string;
+            purpose?: string;
+            status?: string;
+            reason?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            userId?: string;
+            /** @description Với yêu cầu đang chờ: email đã có tài khoản bonbon (khách hoặc người bán), duyệt sẽ thêm vai trò vào tài khoản đó. */
+            existingAccount?: boolean;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            createdAt?: string;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            decidedAt?: string;
+        };
         AdminDataRequest: {
             /**
              * Format: uuid
@@ -12907,6 +13121,84 @@ export interface operations {
             };
         };
     };
+    changeMyPayoutAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutAccountChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopApplicationView"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `vendor:create`.
+             *     - `REAUTH_REQUIRED`: Đăng nhập đã quá 10 phút.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `SAME_PAYOUT_ACCOUNT`: Trùng tài khoản đang dùng.
+             *     - `SHOP_NOT_APPROVED`: Người gọi chưa có cửa hàng được duyệt.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     replaceOpeningHours: {
         parameters: {
             query?: never;
@@ -13878,6 +14170,81 @@ export interface operations {
             };
             /** @description - `QUICK_REPLY_NOT_FOUND`: Không có tin này trong quán. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setSepaySubAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SepaySubAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SepayStatus"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `vendor:write`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `SEPAY_NOT_CONNECTED`: Quán chưa kết nối SePay.
+             *     - `SHOP_NOT_APPROVED`: Người gọi chưa có cửa hàng được duyệt.
+             */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20960,85 +21327,6 @@ export interface operations {
             };
         };
     };
-    deleteMyAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteAccountRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountDeletionScheduled"];
-                };
-            };
-            /**
-             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
-             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
-             *     - `CONFIRMATION_MISMATCH`: Từ xác nhận không phải DELETE hoặc email của tài khoản.
-             */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /**
-             * @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn.
-             *     - `INVALID_CREDENTIALS`: Mật khẩu không đúng.
-             */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `REAUTH_REQUIRED`: Đăng nhập đã quá 10 phút. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /**
-             * @description - `DELETION_BLOCKED`: Còn việc chưa xong; chi tiết ở `blockers`.
-             *     - `ALREADY_PENDING`: Tài khoản đã đang chờ xoá.
-             */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     acceptLegalDocuments: {
         parameters: {
             query?: never;
@@ -21219,6 +21507,128 @@ export interface operations {
             };
             /** @description - `GEOCODING_UNAVAILABLE`: Dịch vụ tính đường tạm thời không phản hồi; thử lại sau. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    developerLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeveloperLogin"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `CAPTCHA_REQUIRED`: Sai nhiều lần liên tiếp: gửi lại kèm `captchaToken`.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INVALID_CREDENTIALS`: Sai email hoặc mật khẩu, hoặc tài khoản chưa được duyệt (không nói cái nào). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    requestDeveloperAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeveloperAccessRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeveloperAccessRequestReceived"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `CAPTCHA_REQUIRED`: Thiếu hoặc sai mã reCAPTCHA.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `REQUEST_PENDING`: Email này đã có yêu cầu đang chờ duyệt.
+             *     - `ALREADY_DEVELOPER`: Email này đã được cấp quyền.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `TOO_MANY_REQUESTS`: Đã gửi 3 yêu cầu hôm nay. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21770,7 +22180,10 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description - `ROLE_NOT_HELD`: Tài khoản không giữ vai trò này. */
+            /**
+             * @description - `ACCOUNT_NOT_LINKED`: Chưa liên kết với tài khoản có vai trò này.
+             *     - `ROLE_NOT_HELD`: Vai trò không chuyển được (không phải CUSTOMER hay SELLER, hoặc tài khoản kia chưa xác thực email).
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -21816,61 +22229,6 @@ export interface operations {
              *     - `INVALID_OR_EXPIRED_TOKEN`: Mã sai, đã dùng hoặc đã hết hạn.
              */
             400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    selectRole: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RoleRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LoginResponse"];
-                };
-            };
-            /**
-             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
-             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
-             *     - `INVALID_ROLE_TOKEN`: `roleToken` sai hoặc đã hết hạn; đăng nhập lại.
-             */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `ROLE_NOT_HELD`: Tài khoản không giữ vai trò này. */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22001,7 +22359,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Đã thêm vai trò vào tài khoản đang đăng nhập. */
+            /** @description Đã tạo tài khoản loại kia và liên kết với tài khoản đang đăng nhập. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -22036,8 +22394,8 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description - `INVALID_CREDENTIALS`: Mật khẩu xác nhận không đúng. */
-            401: {
+            /** @description - `FORBIDDEN`: Phiên của tài khoản chính, thành viên hoặc quản trị viên. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22046,10 +22404,9 @@ export interface operations {
                 };
             };
             /**
-             * @description - `EMAIL_ALREADY_REGISTERED`: Email đã có tài khoản: đăng nhập rồi thêm vai trò.
-             *     - `IDENTITY_NOT_VERIFIED`: Tài khoản chưa xác thực email nên chưa thêm vai trò được.
-             *     - `ROLE_ALREADY_HELD`: Tài khoản đã có vai trò này.
-             *     - `SIGN_IN_TO_ADD_ROLE`: Đăng nhập trước để thêm vai trò.
+             * @description - `EMAIL_ALREADY_REGISTERED`: Email đã có tài khoản loại này: đăng nhập.
+             *     - `ROLE_ALREADY_HELD`: Phiên đang đăng nhập đã là tài khoản loại này.
+             *     - `ACCOUNT_EXISTS_LINK_INSTEAD`: Đăng ký từ phiên đang đăng nhập nhưng email đã có tài khoản loại kia: liên kết bằng mật khẩu của nó.
              *     - `LEGAL_DOCUMENTS_CHANGED`: Văn bản vừa có phiên bản mới; tải lại và đồng ý lại.
              */
             409: {
@@ -22652,6 +23009,7 @@ export interface operations {
              * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
              *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
              *     - `CAPTCHA_REQUIRED`: Sai nhiều lần liên tiếp: gửi lại kèm `captchaToken` (reCAPTCHA).
+             *     - `INVALID_ROLE`: `role` không phải CUSTOMER hay SELLER.
              */
             400: {
                 headers: {
@@ -22672,6 +23030,15 @@ export interface operations {
             };
             /** @description - `EMAIL_NOT_VERIFIED`: Email chưa được xác thực; có thể gửi lại thư xác thực. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ROLE_REQUIRED`: Không gửi `role` và mật khẩu mở được cả hai tài khoản của email; gửi lại kèm `role`. Có `roles`. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22716,7 +23083,7 @@ export interface operations {
              * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
              *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
              *     - `OAUTH_EMAIL_UNVERIFIED`: Google chưa xác thực email này.
-             *     - `PROVIDER_NOT_SUPPORTED`: Nhà cung cấp chưa được hỗ trợ (hiện chỉ có Google).
+             *     - `PROVIDER_NOT_SUPPORTED`: Đăng nhập Google chưa được bật trên máy chủ này.
              *     - `ROLE_NOT_SELF_REGISTERABLE`: Vai trò này không tự đăng ký được.
              *     - `CAPTCHA_REQUIRED`: Sai nhiều lần liên tiếp: gửi lại kèm `captchaToken` (reCAPTCHA).
              *     - `CONSENT_REQUIRED`: Chưa đồng ý đủ các văn bản bắt buộc (điều khoản của vai trò và chính sách bảo mật).
@@ -22745,9 +23112,182 @@ export interface operations {
              * @description - `OAUTH_SIGNUP_REQUIRED`: Chưa có tài khoản cho email này: chọn vai trò và đồng ý điều khoản rồi gửi lại; có `email`, `name`.
              *     - `ACCOUNT_EXISTS_LINK_REQUIRED`: Email đã có tài khoản: `linkMethod` cho biết cần làm gì (`PASSWORD`: nhập mật khẩu rồi gửi lại; `SIGN_IN_FIRST`: đăng nhập bằng phương thức cũ rồi liên kết).
              *     - `EMAIL_ALREADY_REGISTERED`: Email vừa được đăng ký bởi yêu cầu khác; thử lại.
+             *     - `ROLE_REQUIRED`: Không gửi `role` mà email có cả tài khoản khách hàng và bán hàng; gửi lại kèm `role`. Có `roles`.
              *     - `LEGAL_DOCUMENTS_CHANGED`: Văn bản vừa có phiên bản mới; tải lại và đồng ý lại.
              */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAccountLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkStatus"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Cần đăng nhập. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Không phải tài khoản khách hàng hay tài khoản bán hàng. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    linkAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkStatus"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `CAPTCHA_REQUIRED`: Sai nhiều lần liên tiếp: gửi lại kèm `captchaToken`.
+             *     - `PROOF_REQUIRED`: Thiếu cả mật khẩu và ID token Google.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `UNAUTHENTICATED`: Cần đăng nhập.
+             *     - `INVALID_CREDENTIALS`: Mật khẩu của tài khoản kia không đúng.
+             *     - `INVALID_OAUTH_TOKEN`: ID token Google không hợp lệ.
+             */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `EMAIL_NOT_VERIFIED`: Tài khoản kia chưa xác thực email. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `OTHER_ACCOUNT_NOT_FOUND`: Email này chưa có tài khoản loại kia. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ALREADY_LINKED`: Một trong hai tài khoản đã được liên kết. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unlinkAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountLinkStatus"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Cần đăng nhập. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25798,6 +26338,248 @@ export interface operations {
             /**
              * @description - `DISH_ARCHIVED`: Món đã bị xoá khỏi thực đơn.
              *     - `CASE_OPEN`: Món đang có một vụ chưa đóng.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokeDeveloperAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeveloperAccessReject"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `developer-access:decide`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ACCESS_REQUEST_NOT_FOUND`: Không có yêu cầu này. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `NOT_APPROVED`: Yêu cầu chưa được duyệt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rejectDeveloperAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeveloperAccessReject"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `developer-access:decide`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ACCESS_REQUEST_NOT_FOUND`: Không có yêu cầu này. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ACCESS_REQUEST_DECIDED`: Yêu cầu đã được xử lý. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approveDeveloperAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `developer-access:decide`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ACCESS_REQUEST_NOT_FOUND`: Không có yêu cầu này. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `ACCESS_REQUEST_DECIDED`: Yêu cầu đã được xử lý.
+             *     - `ADMIN_ACCOUNT`: Email là tài khoản quản trị.
              */
             409: {
                 headers: {
@@ -31002,53 +31784,6 @@ export interface operations {
             };
         };
     };
-    checkAccountDeletion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountDeletionCheck"];
-                };
-            };
-            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `NOT_A_PERSON_ACCOUNT`: Tài khoản quản trị không tự xoá được. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     getPendingLegalDocuments: {
         parameters: {
             query?: never;
@@ -34017,6 +34752,70 @@ export interface operations {
                 };
             };
             /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `help-center:write`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listDeveloperAccessRequests: {
+        parameters: {
+            query?: {
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDeveloperAccessPage"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `INVALID_STATUS`: `status` không phải PENDING, APPROVED, REJECTED, REVOKED hoặc ALL.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `developer-access:decide`. */
             403: {
                 headers: {
                     [name: string]: unknown;

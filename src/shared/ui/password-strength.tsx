@@ -1,5 +1,4 @@
 import { StyleSheet, View } from 'react-native'
-import { useTx } from '@/shared/i18n'
 import { passwordProblem, passwordStrength } from '@/shared/lib/validate'
 import { Text } from './text'
 import { radius, spacing } from './tokens'
@@ -8,12 +7,11 @@ import { useTheme } from './theme'
 /** A four-step bar under a new password, with the reason the server would refuse it, updated while typing. */
 export function PasswordStrength({ password, email, name }: { password: string; email?: string; name?: string }) {
   const theme = useTheme()
-  const tx = useTx()
   if (!password) return null
   const score = passwordStrength(password, email, name)
-  const problem = passwordProblem(password, email, name, tx)
+  const problem = passwordProblem(password, email, name)
   const color = score <= 1 ? theme.danger : score === 2 ? theme.warning : theme.success
-  const labels = ['', tx('Yếu', 'Weak'), tx('Tạm được', 'Fair'), tx('Mạnh', 'Strong'), tx('Rất mạnh', 'Very strong')]
+  const labels = ['', 'Yếu', 'Tạm được', 'Mạnh', 'Rất mạnh']
   return (
     <View style={styles.root} accessibilityLiveRegion="polite">
       <View style={styles.bars}>
@@ -22,7 +20,7 @@ export function PasswordStrength({ password, email, name }: { password: string; 
         ))}
       </View>
       <Text variant="caption" color={problem ? theme.danger : theme.textMuted}>
-        {problem ?? tx(`Độ mạnh: ${labels[score]}`, `Strength: ${labels[score]}`)}
+        {problem ?? `Độ mạnh: ${labels[score]}`}
       </Text>
     </View>
   )

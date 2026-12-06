@@ -26,9 +26,16 @@ maestro test demo/nhan-hang.yaml -e SHOP="Bếp Nhà Lan"
 ```
 Khách mở đơn ở tab Hoạt động, bấm "Đã nhận được món", đơn chuyển sang Đã giao.
 
+## Đánh giá quán (nối tiếp nhận hàng)
+```powershell
+maestro test demo/danh-gia.yaml -e SHOP="Bếp Nhà Lan" -e STARS=5 -e COMMENT="Cơm nóng, giao nhanh"
+```
+Khách mở đơn đã giao, chọn số sao, viết nhận xét và gửi; đánh giá hiện trên trang quán. Mỗi đơn chỉ đánh giá một lần, muốn chạy lại thì xoá đánh giá trong 24 giờ hoặc dùng đơn khác.
+
 ## Chuỗi demo đầy đủ
 1. Web `npm run demo:duyet-quan` (quản trị duyệt quán)
 2. `demo/dat-mon.yaml` (khách đặt món)
 3. Web `npm run demo:xac-nhan-don` (quán nhận đơn)
 4. Web `npm run demo:giao-don` (quán làm món và giao đi)
 5. `demo/nhan-hang.yaml` (khách xác nhận đã nhận món)
+6. `demo/danh-gia.yaml` (khách đánh giá quán)

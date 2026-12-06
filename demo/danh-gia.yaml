@@ -1,0 +1,35 @@
+# Demo đánh giá quán: khách mở đơn vừa nhận (demo/nhan-hang.yaml), chấm sao, viết nhận xét và gửi.
+# Chạy:  maestro test demo/danh-gia.yaml -e SHOP="Tên quán" -e STARS=5 -e COMMENT="..."
+appId: ${APP_ID}
+name: Đánh giá quán
+env:
+  APP_ID: com.jzangtran.bonbon
+  SHOP: Bếp Nhà Lan
+  STARS: "5"
+  COMMENT: Cơm nóng, sườn mềm, giao nhanh. Sẽ đặt lại!
+---
+- launchApp
+- tapOn: "Hoạt động"
+# đơn đã giao nằm ở mục lịch sử; nút đọc là "Đơn <số> của <quán>, <tổng tiền>"
+- scrollUntilVisible:
+    element: "Đơn .* của ${SHOP}.*"
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: "Đơn .* của ${SHOP}.*"
+    index: 0
+- scrollUntilVisible:
+    element: "Đánh giá quán"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Đánh giá quán"
+- tapOn: "${STARS} sao"
+- tapOn: "Nhận xét.*"
+- inputText: ${COMMENT}
+- hideKeyboard
+- takeScreenshot: danh-gia-truoc-khi-gui
+- tapOn: "Gửi đánh giá"
+- extendedWaitUntil:
+    visible: "Sửa"
+    timeout: 15000
+- takeScreenshot: danh-gia-da-gui

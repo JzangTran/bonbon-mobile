@@ -32,6 +32,13 @@ maestro test demo/danh-gia.yaml -e SHOP="Bếp Nhà Lan" -e STARS=5 -e COMMENT="
 ```
 Khách mở đơn đã giao, chọn số sao, viết nhận xét và gửi; đánh giá hiện trên trang quán. Mỗi đơn chỉ đánh giá một lần, muốn chạy lại thì xoá đánh giá trong 24 giờ hoặc dùng đơn khác.
 
+## Chat với quán
+Chạy trên điện thoại trước, khi app đang chờ thì chạy phía quán trên web (`npm run demo:tra-loi-chat` trong `web`).
+```powershell
+maestro test demo/chat-voi-quan.yaml -e SHOP="Bếp Nhà Lan"
+```
+- `MESSAGE`: câu khách hỏi. `REPLY`: câu quán trả lời, phải trùng với `REPLY` bên web; cả hai đều có câu mặc định giống nhau.
+
 ## Chuỗi demo đầy đủ
 1. Web `npm run demo:duyet-quan` (quản trị duyệt quán)
 2. `demo/dat-mon.yaml` (khách đặt món)
@@ -40,3 +47,4 @@ Khách mở đơn đã giao, chọn số sao, viết nhận xét và gửi; đá
 5. `demo/nhan-hang.yaml` (khách xác nhận đã nhận món)
 6. `demo/danh-gia.yaml` (khách đánh giá quán)
 7. Web `npm run demo:tra-loi-danh-gia` (quán trả lời đánh giá)
+8. `demo/chat-voi-quan.yaml` cùng lúc với web `npm run demo:tra-loi-chat` (khách chat với quán)

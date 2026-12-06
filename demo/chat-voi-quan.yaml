@@ -1,0 +1,29 @@
+# Demo chat: khách vào trang quán, nhắn hỏi quán rồi chờ quán trả lời (web: npm run demo:tra-loi-chat).
+# Chạy:  maestro test demo/chat-voi-quan.yaml -e SHOP="Tên quán" -e MESSAGE="..." -e REPLY="..."
+# REPLY phải trùng câu quán gửi trên web để Maestro nhận ra tin trả lời.
+appId: ${APP_ID}
+name: Chat với quán
+env:
+  APP_ID: com.jzangtran.bonbon
+  SHOP: Bếp Nhà Lan
+  MESSAGE: Quán ơi, cơm tấm có thêm được trứng ốp la không ạ?
+  REPLY: Dạ được ạ, bạn ghi chú khi đặt món, quán thêm trứng cho bạn nhé!
+---
+- launchApp
+- scrollUntilVisible:
+    element: ${SHOP}
+    direction: DOWN
+    timeout: 20000
+- tapOn: ${SHOP}
+- tapOn: "Thông tin giao hàng"
+- tapOn: "Nhắn tin cho quán"
+- tapOn: "Tin nhắn"
+- inputText: ${MESSAGE}
+- tapOn: "Gửi"
+- assertVisible: ${MESSAGE}
+- takeScreenshot: chat-da-gui
+# chờ quán trả lời trên web, tối đa 2 phút
+- extendedWaitUntil:
+    visible: ${REPLY}
+    timeout: 120000
+- takeScreenshot: chat-quan-tra-loi

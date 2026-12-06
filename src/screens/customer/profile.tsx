@@ -7,7 +7,7 @@ import { useSession } from '@/entities/session'
 import { unregisterPush } from '@/features/push'
 import { api, problemMessage } from '@/shared/api'
 import { Button, Input, ListGroup, ListRow, Notice, Screen, Sheet, Text, spacing, useTheme } from '@/shared/ui'
-import { FormActions, RoleCard, TeamCard, TextSizeCard } from '@/widgets/account-panel'
+import { FormActions, RoleCard, TextSizeCard } from '@/widgets/account-panel'
 
 /**
  * "Hồ sơ" (owner 2026-11-19): a hub, not one long page of forms. Each form opens on its own page (personal details, password,
@@ -15,14 +15,6 @@ import { FormActions, RoleCard, TeamCard, TextSizeCard } from '@/widgets/account
  * shop and signing out moved here from the Account tab. Accounts cannot be deleted: orders, payments and reviews depend on them.
  */
 export default function CustomerProfileScreen() {
-  const { session } = useSession()
-  if (session?.team) {
-    return (
-      <Screen>
-        <TeamCard />
-      </Screen>
-    )
-  }
   return <PersonalHub />
 }
 

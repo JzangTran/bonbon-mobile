@@ -34,25 +34,7 @@ const ROLE_NAME: Record<Role, string> = { CUSTOMER: 'Khách hàng', SELLER: 'Ng�
  * PasswordCard, PrivacyCard), so filling one form never runs into the next. Accounts are never deleted (owner 2026-11-19).
  */
 export function AccountPanel() {
-  const { session } = useSession()
-  // a main account or member is not the shop owner: the owner's personal pages are closed to it
-  if (session?.team) return <TeamCard />
   return <PersonalPanel />
-}
-
-export function TeamCard() {
-  const { session, signOut } = useSession()
-  const team = session?.team
-  return (
-    <Card>
-      <Text variant="title3" accessibilityRole="header">{team?.kind === 'MAIN_ACCOUNT' ? 'Tài khoản chính' : 'Thành viên'}</Text>
-      <Text variant="body">{team?.login}</Text>
-      <Text variant="bodySm" muted>
-        {team?.shopName ? `Đang làm việc ở ${team.shopName}. ` : ''}Thông tin cá nhân, mật khẩu và thành viên do chủ tài khoản chính quản lý trên trang người bán.
-      </Text>
-      <Button title="Đăng xuất" variant="outline" onPress={() => void signOut()} />
-    </Card>
-  )
 }
 
 function PersonalPanel() {
@@ -192,14 +174,14 @@ export function RoleCard() {
   const [password, setPassword] = useState('')
   const link = useQuery({
     queryKey: ['account-link', session?.userId],
-    enabled: !!session && !session.team,
+    enabled: !!session,
     queryFn: async () => {
       const { data, error: problem } = await api.GET('/api/auth/link')
       if (!data) throw problem
       return data
     },
   })
-  if (!session || session.team) return null
+  if (!session) return null
   const other: Role = session.role === 'CUSTOMER' ? 'SELLER' : 'CUSTOMER'
   const otherName = other === 'SELLER' ? 'tài khoản bán hàng' : 'tài khoản khách hàng'
 

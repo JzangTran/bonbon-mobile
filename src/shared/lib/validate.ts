@@ -1,5 +1,4 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
-import type { Tx } from '@/shared/i18n'
 
 /**
  * The backend's input rules (common/validation), so a mistake is shown under the field before anything is sent. The server checks
@@ -9,7 +8,6 @@ import type { Tx } from '@/shared/i18n'
 const EMAIL = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/
 const PHONE_SHAPE = /^(0|\+84)\d{8,10}$/
 const NAME = /^[\p{L}\p{M}]+(?:[ .'-]{1,2}[\p{L}\p{M}]+)*\.?$/u
-const vi: Tx = (text) => text
 
 /** An address mail can be sent to: a dot and a top-level domain after the @, no spaces or double dots. */
 export const isEmail = (value: string) => value.trim().length <= 254 && EMAIL.test(value.trim())
@@ -44,17 +42,17 @@ const COMMON_PASSWORDS = new Set([
 ])
 
 /** Why a new password would be refused by the server, or null. */
-export function passwordProblem(password: string, email?: string, name?: string, tx: Tx = vi): string | null {
-  if (password.length < 8) return tx('Mật khẩu cần ít nhất 8 ký tự.', 'Use at least 8 characters.')
-  if (password.length > 100) return tx('Mật khẩu tối đa 100 ký tự.', 'Use at most 100 characters.')
+export function passwordProblem(password: string, email?: string, name?: string): string | null {
+  if (password.length < 8) return 'Mật khẩu cần ít nhất 8 ký tự.'
+  if (password.length > 100) return 'Mật khẩu tối đa 100 ký tự.'
   const lower = password.toLowerCase()
-  if (COMMON_PASSWORDS.has(lower)) return tx('Mật khẩu này quá phổ biến và dễ bị đoán. Hãy chọn mật khẩu khác.', 'This password is too common and easy to guess.')
-  if (new Set(password).size <= 2) return tx('Mật khẩu không được chỉ lặp lại một vài ký tự.', 'Do not just repeat one or two characters.')
-  if (isRun(lower)) return tx('Mật khẩu không được là dãy ký tự liên tiếp như 12345678 hay abcdefgh.', 'Do not use a run such as 12345678 or abcdefgh.')
+  if (COMMON_PASSWORDS.has(lower)) return 'Mật khẩu này quá phổ biến và dễ bị đoán. Hãy chọn mật khẩu khác.'
+  if (new Set(password).size <= 2) return 'Mật khẩu không được chỉ lặp lại một vài ký tự.'
+  if (isRun(lower)) return 'Mật khẩu không được là dãy ký tự liên tiếp như 12345678 hay abcdefgh.'
   const local = (email ?? '').trim().toLowerCase().split('@')[0]
-  if (local.length >= 4 && lower.includes(local)) return tx('Mật khẩu không được chứa email của bạn.', 'Do not use your email in the password.')
+  if (local.length >= 4 && lower.includes(local)) return 'Mật khẩu không được chứa email của bạn.'
   const compactName = (name ?? '').toLowerCase().replace(/\s+/g, '')
-  if (compactName.length >= 4 && lower.replace(/\s+/g, '').includes(compactName)) return tx('Mật khẩu không được chứa họ tên của bạn.', 'Do not use your name in the password.')
+  if (compactName.length >= 4 && lower.replace(/\s+/g, '').includes(compactName)) return 'Mật khẩu không được chứa họ tên của bạn.'
   return null
 }
 

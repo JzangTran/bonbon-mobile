@@ -25,14 +25,14 @@ export default function CustomerAccountScreen() {
   const addresses = useAddresses()
   const profile = useQuery({
     queryKey: ['account', 'me'],
-    enabled: !!session && !session.team,
+    enabled: !!session,
     queryFn: async () => {
       const { data, error } = await api.GET('/api/account/me')
       if (error || !data) throw error
       return data
     },
   })
-  const name = session?.team?.login ?? profile.data?.name ?? ''
+  const name = profile.data?.name ?? ''
   const email = profile.data?.email ?? session?.email ?? ''
   const defaultAddress = addresses.data?.find((a) => a.isDefault)
   const go = (href: Href) => () => router.push(href)

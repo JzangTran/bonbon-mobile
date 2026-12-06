@@ -1,63 +1,70 @@
 import { useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
-import { openMomo, useRefundDestination, useRetryPayment, type OrderPayment, type OrderRefund } from '@/entities/order'
+import { useRefundDestination, useRetryPayment, type OrderPayment, type OrderRefund } from '@/entities/order'
 import { countdown, useNow } from '@/shared/lib/countdown'
 import { formatVnd } from '@/shared/lib/format'
 import { BANK_ACCOUNT, isPersonName } from '@/shared/lib/validate'
 import { BankPicker } from '@/entities/bank'
-import { Button, Card, Input, Notice, Text, spacing, useTheme, useFeedback } from '@/shared/ui'
+import { Button, Card, CopyButton, Input, Notice, QrCode, Text, radius, spacing, useTheme } from '@/shared/ui'
 
 /**
- * An online order that is still unpaid: the way into MoMo, the time left and a retry. The screen refreshes every
- * few seconds, so the moment MoMo's signed notification reaches the server the order moves on by itself. Coming back
- * from MoMo is never taken as proof of payment.
+ * An online order that is still unpaid: bonbon's account, the amount, the message and the VietQR code, the time left and a
+ * retry. The screen refreshes every few seconds, so the moment the bank transfer reaches the server (SePay confirms it) the
+ * order moves on by itself.
  */
 export function PaymentCard({ orderId, payment }: { orderId: string; payment: OrderPayment | undefined }) {
   const theme = useTheme()
-  const feedback = useFeedback()
   const now = useNow()
   const retry = useRetryPayment(orderId)
-  const [opening, setOpening] = useState(false)
   const left = countdown(payment?.expiresAt, now)
   const lapsed = left?.text === 'Quá hạn'
   const waiting = payment?.attemptStatus === 'PENDING' && !lapsed
 
-  const open = async (target: OrderPayment | undefined) => {
-    setOpening(true)
-    try {
-      if ((await openMomo(target)) === 'none') feedback.error('Không mở được MoMo. Hãy thử thanh toán lại.')
-    } finally {
-      setOpening(false)
-    }
+  if (!payment || !waiting) {
+    return (
+      <Card>
+        <Text variant="titleSm">Chuyển khoản cho bonbon</Text>
+        <Notice tone="error" message={lapsed ? 'Đã hết thời hạn thanh toán, đơn sắp tự huỷ. Bạn có thể đặt lại từ đầu.' : 'Chưa nhận được tiền chuyển khoản. Bạn có thể lấy lại thông tin chuyển khoản.'} />
+        {!lapsed ? <Button title="Lấy lại thông tin chuyển khoản" size="lg" fullWidth loading={retry.isPending} onPress={() => retry.mutate()} /> : null}
+      </Card>
+    )
   }
 
-  const payAgain = () => retry.mutate(undefined, { onSuccess: (order) => void open(order.payment) })
-
+  const rows: { label: string; value: string; copyLabel?: string; copy?: string }[] = [
+    { label: 'Ngân hàng', value: payment.bankName ?? '' },
+    { label: 'Số tài khoản', value: payment.accountNumber ?? '', copyLabel: 'số tài khoản' },
+    { label: 'Chủ tài khoản', value: payment.accountName ?? '' },
+    { label: 'Số tiền', value: formatVnd(payment.amount), copyLabel: 'số tiền', copy: String(payment.amount) },
+    { label: 'Nội dung', value: payment.message ?? '', copyLabel: 'nội dung' },
+  ]
   return (
     <Card>
-      <Text variant="titleSm">Thanh toán MoMo</Text>
-      {lapsed ? (
-        <Notice tone="error" message="Đã hết thời hạn thanh toán, đơn sắp tự huỷ. Bạn có thể đặt lại từ đầu." />
-      ) : waiting ? (
-        <>
-          <Text variant="bodySm">
-            Hoàn tất thanh toán trong <Text variant="bodySm" color={left?.urgent ? theme.danger : theme.text} style={styles.bold}>{left?.text}</Text> nếu không đơn sẽ tự huỷ.
+      <Text variant="titleSm">Chuyển khoản cho bonbon</Text>
+      <Text variant="bodySm">
+        Mở ứng dụng ngân hàng, quét mã dưới đây trong <Text variant="bodySm" color={left?.urgent ? theme.danger : theme.text} style={styles.bold}>{left?.text}</Text> nếu không đơn sẽ tự huỷ.
+      </Text>
+      {payment.qrPayload ? (
+        <View style={[styles.qr, { borderColor: theme.border }]}>
+          <QrCode value={payment.qrPayload} size={220} />
+        </View>
+      ) : null}
+      {rows.map((row) => (
+        <View key={row.label} style={styles.line}>
+          <Text variant="bodySm" muted style={styles.label}>
+            {row.label}
           </Text>
-          <Button title="Mở MoMo để thanh toán" size="lg" fullWidth loading={opening} onPress={() => void open(payment)} />
-          <View style={styles.row}>
-            <ActivityIndicator size="small" color={theme.link} />
-            <Text variant="bodySm" muted style={styles.flex}>
-              Đang chờ MoMo xác nhận. Thanh toán xong, quay lại đây: đơn tự cập nhật.
-            </Text>
-          </View>
-          <Button title="Tạo lại liên kết thanh toán" variant="ghost" loading={retry.isPending} onPress={payAgain} />
-        </>
-      ) : (
-        <>
-          <Notice tone="error" message="Thanh toán chưa thành công. Bạn chưa bị trừ tiền." />
-          <Button title="Thanh toán lại" size="lg" fullWidth loading={retry.isPending || opening} onPress={payAgain} />
-        </>
-      )}
+          <Text variant="bodySm" style={[styles.value, styles.bold]} selectable>
+            {row.value}
+          </Text>
+          {row.copyLabel ? <CopyButton label={row.copyLabel} value={row.copy ?? row.value} /> : null}
+        </View>
+      ))}
+      <View style={styles.row}>
+        <ActivityIndicator size="small" color={theme.primary} />
+        <Text variant="bodySm" muted style={styles.flex}>
+          Giữ đúng nội dung chuyển khoản. Tiền về, đơn tự cập nhật.
+        </Text>
+      </View>
     </Card>
   )
 }
@@ -78,7 +85,7 @@ export function RefundCard({ orderId, refund }: { orderId: string; refund: Order
       <Text variant="titleSm">Hoàn tiền</Text>
       {refund.status === 'COMPLETED' ? (
         <Text>
-          Đã hoàn {amount} {refund.mode === 'MANUAL' ? 'bằng chuyển khoản' : 'về ví MoMo'}.
+          Đã hoàn {amount} bằng chuyển khoản.
         </Text>
       ) : refund.needsDestination ? (
         <>
@@ -96,12 +103,10 @@ export function RefundCard({ orderId, refund }: { orderId: string; refund: Order
             onPress={() => send.mutate({ bankName, accountNumber, accountName: accountName.trim() })}
           />
         </>
-      ) : refund.mode === 'MANUAL' ? (
+      ) : (
         <Text variant="bodySm">
           Quản trị viên sẽ chuyển {amount} tới tài khoản ••••{refund.destinationLast4} trong vòng 24 giờ. Bạn sẽ nhận thông báo khi xong.
         </Text>
-      ) : (
-        <Text variant="bodySm">Đang hoàn {amount} về ví MoMo của bạn. Thường xong trong vài phút.</Text>
       )}
     </Card>
   )
@@ -111,4 +116,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   bold: { fontWeight: '600' },
+  qr: { alignSelf: 'center', padding: spacing.sm, borderWidth: 1, borderRadius: radius.sm, backgroundColor: '#FFFFFF' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 28 },
+  label: { width: 110 },
+  value: { flex: 1 },
 })

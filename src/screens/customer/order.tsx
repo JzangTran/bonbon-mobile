@@ -11,7 +11,6 @@ import { radius, SkeletonGroup, Skeleton, Button, Card, Notice, Screen, Text, fo
 import { NoShowAnswerCard } from './no-show-answer'
 import { OrderCaseCard } from './order-case'
 import { PaymentCard, RefundCard } from './order-payment'
-import { BankTransferCard } from './order-transfer'
 import { OrderReviewCard } from './order-review'
 import { reorder } from './reorder'
 
@@ -46,7 +45,7 @@ export default function CustomerOrderScreen() {
   const data = order.data
   const status = data?.status as OrderStatus | undefined
   const previous = useRef<OrderStatus | undefined>(undefined)
-  // The server has the payment: that, and only that, is the proof (the return from MoMo is not).
+  // The server has the payment: that, and only that, is the proof (a screenshot of the transfer is not).
   useEffect(() => {
     if (previous.current === 'PENDING_PAYMENT' && status === 'PLACED') feedback.success('Đã thanh toán. Quán xác nhận đơn trong vài phút; sau đó bạn thấy giờ giao dự kiến.')
     previous.current = status
@@ -119,9 +118,6 @@ export default function CustomerOrderScreen() {
 
           {status === 'OUT_FOR_DELIVERY' || status === 'DELIVERED' || status === 'NOT_DELIVERED' || status === 'CANCELLED' ? <NoShowAnswerCard orderId={data.id!} /> : null}
           {status === 'PENDING_PAYMENT' ? <PaymentCard orderId={data.id!} payment={data.payment} /> : null}
-          {data.paymentMethod === 'BANK_TRANSFER' && (data.paymentStatus !== 'PAID' || status !== 'DELIVERED') ? (
-            <BankTransferCard orderId={data.id!} active={!['REJECTED', 'CANCELLED', 'NOT_DELIVERED'].includes(status ?? '')} />
-          ) : null}
           {data.refund ? <RefundCard orderId={data.id!} refund={data.refund} /> : null}
 
           {status === 'DELIVERED' ? <OrderCaseCard orderId={data.id!} /> : null}
@@ -178,7 +174,7 @@ export default function CustomerOrderScreen() {
                 Tổng cộng {formatVnd(data.totals?.grandTotal)}
               </Text>
               <Text variant="bodySm" muted>
-                {data.paymentMethod === 'COD' ? 'Tiền mặt khi nhận hàng' : data.paymentMethod === 'BANK_TRANSFER' ? 'Chuyển khoản cho quán' : 'Thanh toán MoMo'}
+                {data.paymentMethod === 'COD' ? 'Tiền mặt khi nhận hàng' : 'Chuyển khoản cho bonbon'}
                 {data.paymentStatus === 'PAID' ? ' · đã thanh toán' : ''}
               </Text>
             </View>

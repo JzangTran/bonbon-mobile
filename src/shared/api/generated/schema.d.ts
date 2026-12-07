@@ -4500,6 +4500,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{id}/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đường đi giao đơn
+         * @description Dành cho quán. Vị trí quán, vị trí giao hàng của khách và tuyến đường bộ giữa hai điểm để vẽ lên bản đồ. Chỉ khi đơn đã nhận và chưa giao xong (`CONFIRMED`, `PREPARING`, `OUT_FOR_DELIVERY`): vị trí của khách chỉ chia sẻ trong lúc quán còn phải giao. Khi dịch vụ tính đường không phản hồi, vẫn trả về hai điểm, không có quãng đường và tuyến.
+         *
+         *     **Cần đăng nhập**, quyền `order:read`.
+         */
+        get: operations["getDeliveryRoute"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{id}/no-show": {
         parameters: {
             query?: never;
@@ -9778,6 +9800,32 @@ export interface components {
              * @description Chỉ khi người xem là quán: hạn giao đơn cho khách.
              */
             handoverDeadline?: string;
+        };
+        /** @description Đường từ quán tới chỗ khách để quán đi giao. */
+        OrderDeliveryRoute: {
+            /** @description Vị trí quán; vắng mặt khi quán chưa có toạ độ. */
+            shop?: components["schemas"]["OrderMapPoint"];
+            /** @description Vị trí giao hàng khách đã chọn khi đặt. */
+            customer?: components["schemas"]["OrderMapPoint"];
+            /**
+             * Format: double
+             * @description Quãng đường theo đường bộ (km); vắng mặt khi dịch vụ tính đường không phản hồi.
+             */
+            distanceKm?: number;
+            /**
+             * Format: double
+             * @description Thời gian đi ước tính (phút); vắng mặt khi dịch vụ tính đường không phản hồi.
+             */
+            durationMinutes?: number;
+            /** @description Các điểm của tuyến đường theo thứ tự từ quán tới khách, để vẽ lên bản đồ; rỗng khi không tính được đường. */
+            path?: components["schemas"]["OrderMapPoint"][];
+        };
+        /** @description Một điểm trên bản đồ (WGS84). */
+        OrderMapPoint: {
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
         };
         AdminOrderCasePage: {
             items?: components["schemas"]["AdminOrderCaseSummary"][];
@@ -29007,6 +29055,97 @@ export interface operations {
             };
             /** @description - `ORDER_NOT_FOUND`: Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getDeliveryRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDeliveryRoute"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:read`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ORDER_NOT_FOUND`: Đơn không tồn tại hoặc không phải của quán người gọi. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `ROUTE_NOT_AVAILABLE`: Đơn chưa được nhận hoặc đã kết thúc; `status` là trạng thái hiện tại.
+             *     - `SHOP_NOT_APPROVED`: Người gọi chưa có cửa hàng được duyệt.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `TOO_MANY_REQUESTS`: Gửi quá nhiều lần trong thời gian ngắn; đợi rồi thử lại. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

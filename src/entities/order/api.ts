@@ -36,6 +36,26 @@ export function useShopOrder(id: string, live: boolean) {
   })
 }
 
+export type DeliveryRoute = components['schemas']['OrderDeliveryRoute']
+
+/**
+ * The way from the shop to the customer, while the shop still has to deliver. The road hardly changes, so it is read
+ * once per order and kept; a road service that cannot answer still gives the two points.
+ */
+export function useDeliveryRoute(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...SHOP_ORDERS_KEY, 'route', id],
+    enabled,
+    staleTime: 30 * 60_000,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/orders/{id}/route', { params: { path: { id } } })
+      if (error || !data) throw error
+      return data
+    },
+  })
+}
+
 export type OrderAction =
   | { kind: 'confirm' }
   | { kind: 'reject'; reason: string }

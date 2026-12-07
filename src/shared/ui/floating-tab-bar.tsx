@@ -5,7 +5,7 @@ import Animated, { makeMutable, useAnimatedStyle, useSharedValue, withSequence, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Text } from './text'
 import { useTheme } from './theme'
-import { fonts, radius } from './tokens'
+import { fonts, radius, shadows } from './tokens'
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -60,7 +60,14 @@ export function showTabBar() {
  * way, with `tabBarStyle: { display: 'none' }`, and a tab with `href: null` is not a tab. With `tabBarStyle: { position: 'absolute' }`
  * it floats over the screen instead, which can then slide it away while scrolling (tabBarFollowScroll).
  */
-export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+/** White on the orange round button: the owner's choice for the one call to action of the bar (2026-12-07). */
+const ON_ROUND = '#FFFFFF'
+const ROUND = 52
+
+export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, prominent }: TabBarProps & {
+  /** The route drawn as a round orange button in the middle of the bar instead of an ordinary tab. */
+  prominent?: string
+}) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const focusedStyle = StyleSheet.flatten(descriptors[state.routes[state.index].key]?.options.tabBarStyle) as ViewStyle | undefined
@@ -86,6 +93,9 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
             if (!focused && !event.defaultPrevented) navigateToTab(route.key)
           }
+          if (route.name === prominent) {
+            return <RoundItem key={route.key} label={label} title={title} icon={options.tabBarIcon({ focused, color: ON_ROUND, size: ICON })} onPress={onPress} />
+          }
           return (
             <TabItem
               key={route.key}
@@ -102,6 +112,23 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
         })}
       </View>
     </Animated.View>
+  )
+}
+
+/** The middle button: an orange circle raised a little above the bar, its icon white, its name under it like the other tabs. */
+function RoundItem({ label, title, icon, onPress }: { label: string; title: string; icon: React.ReactNode; onPress: () => void }) {
+  const theme = useTheme()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.item}>
+      {({ pressed }) => (
+        <>
+          <View style={[styles.round, shadows.raised, { backgroundColor: pressed ? theme.accentPressed : theme.accent }]}>{icon}</View>
+          <Text variant="caption" color={theme.textTertiary} numberOfLines={1} allowFontScaling={false} style={styles.label}>
+            {title}
+          </Text>
+        </>
+      )}
+    </Pressable>
   )
 }
 
@@ -155,6 +182,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 10, lineHeight: 12, letterSpacing: 0.1 },
   labelOn: { fontFamily: fonts.semibold },
   pressed: { opacity: 0.7 },
+  round: { width: ROUND, height: ROUND, borderRadius: ROUND / 2, marginTop: -ROUND / 2, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -6, right: -12, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 },
 })

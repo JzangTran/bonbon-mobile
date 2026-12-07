@@ -3420,6 +3420,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hỏi trợ lý AI gợi ý món
+         * @description Khách nói muốn ăn gì (vd "trưa nay ăn gì dưới 50k"), trợ lý chọn 1 đến 4 món trong các quán giao tới điểm đã gửi (các quán ở trang chủ, trừ quán khách đã ẩn), quán đang mở trước. Mô hình ngôn ngữ chạy trên server của nền tảng (Ollama), không gửi cuộc trò chuyện ra ngoài; server không lưu cuộc trò chuyện, app gửi lại cả đoạn mỗi lần hỏi. Món mô hình tự bịa bị bỏ, nên mọi món trả về đều đặt được. Giới hạn 10 câu mỗi phút, 60 câu mỗi giờ.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["askDishAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts": {
         parameters: {
             query?: never;
@@ -8741,6 +8763,95 @@ export interface components {
             /** @enum {string} */
             status?: "NEW" | "SELLER";
         };
+        /** @description Cả cuộc trò chuyện (app giữ, server không lưu), tin cuối là của khách, cùng điểm giao hàng. */
+        AssistantChatRequest: {
+            /** @description Tối đa 12 tin, cũ trước. */
+            messages: components["schemas"]["AssistantTurn"][];
+            /**
+             * Format: double
+             * @description Vĩ độ điểm giao hàng.
+             */
+            lat: number;
+            /**
+             * Format: double
+             * @description Kinh độ điểm giao hàng.
+             */
+            lng: number;
+        };
+        AssistantTurn: {
+            /**
+             * @description USER là khách, ASSISTANT là trợ lý.
+             * @enum {string}
+             */
+            role: "USER" | "ASSISTANT";
+            /** @description Nội dung, tối đa 500 ký tự. */
+            text: string;
+        };
+        /** @description Câu trả lời của trợ lý và các món nó gợi ý, món nào cũng đặt được ở quán giao tới điểm đã gửi. */
+        AssistantChatReply: {
+            /** @description Câu trả lời, tiếng Việt. */
+            reply?: string;
+            /** @description 0 đến 4 món gợi ý, mỗi món kèm quán của nó. */
+            dishes?: components["schemas"]["AssistantSuggestion"][];
+            /** @description Không quán nào giao tới điểm này, nên không có gợi ý. */
+            outOfArea?: boolean;
+        };
+        AssistantSuggestion: {
+            dish?: components["schemas"]["FeedDish"];
+            shop?: components["schemas"]["Shop"];
+        };
+        FeedDish: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            name?: string;
+            photoUrl?: string;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            price?: number;
+            /** Format: int32 */
+            originalPrice?: number;
+            /** Format: int32 */
+            discountPercent?: number;
+        };
+        Shop: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            name?: string;
+            logoUrl?: string;
+            coverUrl?: string;
+            address?: string;
+            /** Format: double */
+            distanceKm?: number;
+            open?: boolean;
+            deliveryRadiusKm?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            deliveryFee?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            freeDeliveryThreshold?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            minOrderValue?: number;
+            /** Format: double */
+            ratingAverage?: number;
+            /** Format: int32 */
+            ratingCount?: number;
+        };
         CreateAccountRequest: {
             email: string;
             name: string;
@@ -8974,40 +9085,6 @@ export interface components {
             recipientName?: string;
             recipientPhone?: string;
             note?: string;
-        };
-        Shop: {
-            /**
-             * Format: uuid
-             * @description UUID.
-             */
-            id?: string;
-            name?: string;
-            logoUrl?: string;
-            coverUrl?: string;
-            address?: string;
-            /** Format: double */
-            distanceKm?: number;
-            open?: boolean;
-            deliveryRadiusKm?: number;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            deliveryFee?: number;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            freeDeliveryThreshold?: number;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            minOrderValue?: number;
-            /** Format: double */
-            ratingAverage?: number;
-            /** Format: int32 */
-            ratingCount?: number;
         };
         VendorPage: {
             items?: components["schemas"]["Shop"][];
@@ -11152,24 +11229,6 @@ export interface components {
         FeedCard: {
             shop?: components["schemas"]["Shop"];
             dishes?: components["schemas"]["FeedDish"][];
-        };
-        FeedDish: {
-            /**
-             * Format: uuid
-             * @description UUID.
-             */
-            id?: string;
-            name?: string;
-            photoUrl?: string;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            price?: number;
-            /** Format: int32 */
-            originalPrice?: number;
-            /** Format: int32 */
-            discountPercent?: number;
         };
         HomeFeedPage: {
             items?: components["schemas"]["FeedCard"][];
@@ -24970,6 +25029,88 @@ export interface operations {
             };
             /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    askDishAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantChatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatReply"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `INVALID_CONVERSATION`: Tin cuối không phải của khách, hoặc có tin rỗng.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `TOO_MANY_REQUESTS`: Hỏi quá 10 câu một phút hoặc 60 câu một giờ. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ASSISTANT_UNAVAILABLE`: Mô hình đang tắt, đang bận trả lời người khác, quá chậm hoặc trả lời hỏng. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

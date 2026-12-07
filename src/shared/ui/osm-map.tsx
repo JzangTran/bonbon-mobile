@@ -1,13 +1,39 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { osmMapHtml, type OsmMapProps } from './osm-map-html'
 import { radius } from './tokens'
 
-/** An OpenStreetMap map. In a web view so that it also runs in Expo Go, which cannot load a native map library. */
-export function OsmMap(props: OsmMapProps) {
+/**
+ * An OpenStreetMap map. In a web view so that it also runs in Expo Go, which cannot load a native map library.
+ * The page is built once per pin and route; the GPS dot is then moved inside it, so following the phone never reloads the map.
+ */
+export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me }: OsmMapProps) {
+  const view = useRef<{ injectJavaScript: (script: string) => void } | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const html = useMemo(
+    () => osmMapHtml({ lat, lng, pinColor, from, fromColor, route, routeColor, height }),
+    [lat, lng, pinColor, from, fromColor, route, routeColor, height],
+  )
+  // a fix that arrives before the page has loaded is sent once it has
+  useEffect(() => {
+    if (loaded && me) view.current?.injectJavaScript(`window.setMe&&window.setMe(${me.lat},${me.lng});true;`)
+  }, [loaded, me])
+
   return (
-    <View style={[styles.frame, { height: props.height }]}>
-      <WebView originWhitelist={['*']} source={{ html: osmMapHtml(props), baseUrl: 'https://bonbon.app' }} nestedScrollEnabled scrollEnabled={false} javaScriptEnabled />
+    <View style={[styles.frame, { height }]}>
+      <WebView
+        ref={(webView) => {
+          view.current = webView
+        }}
+        originWhitelist={['*']}
+        source={{ html, baseUrl: 'https://bonbon.app' }}
+        nestedScrollEnabled
+        scrollEnabled={false}
+        javaScriptEnabled
+        onLoadStart={() => setLoaded(false)}
+        onLoadEnd={() => setLoaded(true)}
+      />
     </View>
   )
 }

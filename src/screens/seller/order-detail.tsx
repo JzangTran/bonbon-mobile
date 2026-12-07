@@ -6,6 +6,7 @@ import { problemMessage } from '@/shared/api'
 import { countdown, useNow } from '@/shared/lib/countdown'
 import { formatDateTime, formatVnd } from '@/shared/lib/format'
 import { Button, Card, Notice, Screen, Text, spacing, useTheme } from '@/shared/ui'
+import { DeliveryMapCard } from './delivery-map'
 import { NoShowCard } from './no-show'
 import { OrderActions } from './order-actions'
 
@@ -81,6 +82,8 @@ export default function SellerOrderDetailScreen() {
               </View>
             ) : null}
           </Card>
+
+          {data.contactMasked ? null : <DeliveryMapCard orderId={data.id!} status={status} />}
 
           <Card>
             <Text variant="titleSm">Món</Text>

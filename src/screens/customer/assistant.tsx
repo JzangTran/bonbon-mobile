@@ -1,21 +1,23 @@
 import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
-import { Send, Sparkles, Store } from 'lucide-react-native'
+import { ChevronRight, Send, Store } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useDeliveryPoint } from '@/entities/address'
-import { ASSISTANT_MAX_TURNS, useAskAssistant, type AssistantSuggestion } from '@/entities/assistant'
+import { ASSISTANT_MAX_TURNS, useAskAssistant, type AssistantLink, type AssistantSuggestion } from '@/entities/assistant'
 import { useSession } from '@/entities/session'
 import { problemMessage } from '@/shared/api'
 import { formatVnd } from '@/shared/lib/format'
-import { Button, Notice, Text, fonts, radius, spacing, touchTarget, typography, useTheme } from '@/shared/ui'
+import { Button, MascotArt, Notice, Text, fonts, radius, spacing, touchTarget, typography, useTheme } from '@/shared/ui'
 
-type Line = { id: string; fromCustomer: boolean; text: string; dishes?: AssistantSuggestion[]; failed?: boolean }
+type Line = { id: string; fromCustomer: boolean; text: string; dishes?: AssistantSuggestion[]; link?: AssistantLink; failed?: boolean }
+
+const MARK = require('../../../assets/brand/bonbon-mark-128.webp')
 
 const MAX_CHARS = 500
-const WELCOME = 'Chào bạn! Bạn đang thèm gì, ăn mấy người, tầm bao nhiêu tiền? Mình chọn giúp vài món từ các quán giao tới chỗ bạn.'
-const STARTERS = ['Trưa nay ăn gì dưới 50k?', 'Một món nước nóng hổi', 'Đồ ăn vặt cho 3 người', 'Món healthy ít dầu mỡ']
+const WELCOME = 'Chào bạn! Bạn đang thèm gì, ăn mấy người, tầm bao nhiêu tiền? Mình chọn giúp vài món từ các quán giao tới chỗ bạn. Bạn cũng có thể hỏi về quán, đơn hàng hay cách dùng app.'
+const STARTERS = ['Trưa nay ăn gì dưới 50k?', 'Quán nào gần nhất?', 'Đơn của tôi đâu rồi?', 'Một món nước nóng hổi']
 
 /**
  * "Hỏi AI" (owner 2026-12-07): a chat with the dish assistant. Each answer may come with a few dishes, every one from a shop that
@@ -47,11 +49,19 @@ export default function CustomerAssistantScreen() {
       { lat: position.lat, lng: position.lng, messages: history.map((l) => ({ role: l.fromCustomer ? 'USER' : 'ASSISTANT', text: l.text })) },
       {
         onSuccess: (reply) =>
-          setLines((now) => [...now, { id: nextId(), fromCustomer: false, text: reply.reply ?? '', dishes: reply.dishes ?? [] }]),
+          setLines((now) => [...now, { id: nextId(), fromCustomer: false, text: reply.reply ?? '', dishes: reply.dishes ?? [], link: reply.link }]),
         onError: (error) =>
           setLines((now) => [...now, { id: nextId(), fromCustomer: false, failed: true, text: problemMessage(error, 'Trợ lý chưa trả lời được, bạn thử lại nhé.') }]),
       },
     )
+  }
+
+  // where an answer points: a shop, one of the customer's orders, or a help article (the help center opened at it)
+  const openLink = (link: AssistantLink) => {
+    if (!link.id) return
+    if (link.kind === 'ORDER') router.push({ pathname: '/customer/order', params: { id: link.id } })
+    else if (link.kind === 'HELP_ARTICLE') router.push({ pathname: '/customer/help', params: { article: link.id } })
+    else router.push({ pathname: '/customer/vendor', params: { id: link.id } })
   }
 
   const retry = () => {
@@ -114,6 +124,7 @@ export default function CustomerAssistantScreen() {
               <View style={styles.answer}>
                 <AssistantBubble text={item.text} failed={item.failed} />
                 {item.failed ? <Button title="Thử lại" variant="outline" onPress={retry} /> : null}
+                {item.link?.id ? <LinkChip link={item.link} onPress={() => openLink(item.link!)} /> : null}
                 {item.dishes && item.dishes.length > 0 ? (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dishes}>
                     {item.dishes.map((s) => (
@@ -124,7 +135,7 @@ export default function CustomerAssistantScreen() {
               </View>
             )
           }
-          ListFooterComponent={ask.isPending ? <AssistantBubble text="Đang chọn món…" /> : undefined}
+          ListFooterComponent={ask.isPending ? <Thinking /> : undefined}
         />
         <View style={[styles.composer, { borderTopColor: theme.border, backgroundColor: theme.surface }]}>
           <TextInput
@@ -156,13 +167,39 @@ function AssistantBubble({ text, failed }: { text: string; failed?: boolean }) {
   const theme = useTheme()
   return (
     <View style={styles.assistantRow}>
-      <View style={[styles.avatar, { backgroundColor: theme.accent }]}>
-        <Sparkles size={14} color="#FFFFFF" />
-      </View>
+      <Image source={MARK} style={styles.avatar} contentFit="contain" accessible={false} />
       <View style={[styles.theirs, { backgroundColor: failed ? theme.dangerSubtle : theme.surfaceMuted }]}>
         <Text color={failed ? theme.onDangerSubtle : theme.text}>{text}</Text>
       </View>
     </View>
+  )
+}
+
+/** While the assistant answers: the bonbon bear looking through its box. */
+function Thinking() {
+  return (
+    <View style={styles.thinking} accessibilityRole="progressbar" accessibilityLabel="Đang tìm câu trả lời">
+      <MascotArt pose="discover" width={84} />
+      <Text variant="bodySm" muted>
+        Đang tìm câu trả lời…
+      </Text>
+    </View>
+  )
+}
+
+function LinkChip({ link, onPress }: { link: AssistantLink; onPress: () => void }) {
+  const theme = useTheme()
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      style={({ pressed }) => [styles.link, { borderColor: theme.accentBorder, backgroundColor: pressed ? theme.accentSubtle : theme.surface }]}
+    >
+      <Text variant="bodySm" style={styles.dishName}>
+        {link.label}
+      </Text>
+      <ChevronRight size={16} color={theme.text} />
+    </Pressable>
   )
 }
 
@@ -207,7 +244,9 @@ const styles = StyleSheet.create({
   mine: { alignSelf: 'flex-end', maxWidth: '85%', borderRadius: radius.media, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   answer: { gap: spacing.sm, alignItems: 'flex-start' },
   assistantRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, maxWidth: '90%' },
-  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: AVATAR, height: AVATAR },
+  thinking: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: AVATAR + spacing.sm, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, minHeight: touchTarget.min - 8 },
   theirs: { flexShrink: 1, borderRadius: radius.media, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   dishes: { gap: spacing.sm, paddingLeft: AVATAR + spacing.sm },
   card: { width: CARD_WIDTH, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },

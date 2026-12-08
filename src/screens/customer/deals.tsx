@@ -25,7 +25,7 @@ export default function DealsScreen() {
       <FlatList<FeedCard>
         data={cards}
         keyExtractor={(c) => c.shop.id}
-        renderItem={({ item }) => <ShopFeedCard card={item} favorite={favoriteIds.has(item.shop.id)} />}
+        renderItem={({ item, index }) => <ShopFeedCard card={item} favorite={favoriteIds.has(item.shop.id)} surface="OTHER" position={index} />}
         ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: theme.divider }]} />}
         ListHeaderComponent={
           <View style={styles.intro}>

@@ -30,8 +30,8 @@ export const env = {
  * The help center, embedded in the app (owner 2026-11-19: no separate native help pages, the web help center inside a web view).
  * `?embed=app` leaves out the site's own header and footer. On a local web app it lives under /help; on a real host on help.*.
  */
-export function helpCenterUrl(): string {
+export function helpCenterUrl(path = '/'): string {
   const url = new URL(env.webUrl)
   const local = url.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)
-  return local ? `${url.origin}/help?embed=app` : `${url.protocol}//help.${url.host}/?embed=app`
+  return local ? `${url.origin}/help${path === '/' ? '' : path}?embed=app` : `${url.protocol}//help.${url.host}${path}?embed=app`
 }

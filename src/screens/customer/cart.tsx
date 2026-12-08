@@ -11,6 +11,7 @@ import { problemCode, problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
 import { formatVnd } from '@/shared/lib/format'
 import { Button, Card, Input, Notice, Screen, Text, fonts, radius, spacing, touchTarget, useTheme, useFeedback , useSnackbar } from '@/shared/ui'
+import { track } from '@/shared/lib/activity'
 
 
 /**
@@ -56,6 +57,11 @@ export default function CartScreen() {
   const list = addresses.data ?? []
   const address = list.find((a) => a.id === chosenAddress) ?? list.find((a) => a.isDefault) ?? list[0]
   const { totals, shop } = cart
+  // opening the cart with something in it is the start of checkout; placing the order is read from the orders themselves
+  const checkoutShop = shop && cart.lines.length > 0 ? shop.id : null
+  useEffect(() => {
+    if (checkoutShop) track({ type: 'CHECKOUT_START', surface: 'CART', shopId: checkoutShop })
+  }, [checkoutShop])
   // an online order must be 1.000 to 50.000.000 ₫; a total outside that is paid at the door.
   const onlineAllowed = canPayOnline(totals.grandTotal)
   const payMethod = method === 'ONLINE' && !onlineAllowed ? 'COD' : method

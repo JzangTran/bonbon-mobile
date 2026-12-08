@@ -4,6 +4,7 @@ import { api, type components } from '@/shared/api'
 export type AssistantTurn = components['schemas']['AssistantTurn']
 export type AssistantReply = components['schemas']['AssistantChatReply']
 export type AssistantSuggestion = components['schemas']['AssistantSuggestion']
+export type AssistantLink = components['schemas']['AssistantLink']
 
 /** The server keeps no conversation: every question sends the last 12 lines again, with the delivery point. */
 export const ASSISTANT_MAX_TURNS = 12

@@ -8,6 +8,7 @@ import { problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
 import { formatDateTime, formatVnd } from '@/shared/lib/format'
 import { radius, SkeletonGroup, Skeleton, Button, Card, Notice, Screen, Text, fonts, spacing, useTheme, useFeedback } from '@/shared/ui'
+import { CourierMapCard } from './courier-map'
 import { NoShowAnswerCard } from './no-show-answer'
 import { OrderCaseCard } from './order-case'
 import { PaymentCard, RefundCard } from './order-payment'
@@ -104,6 +105,7 @@ export default function CustomerOrderScreen() {
             </View>
           </View>
           <OrderNow status={status} address={data.delivery?.address} payExpiresAt={data.payment?.expiresAt} />
+          {status === 'OUT_FOR_DELIVERY' ? <CourierMapCard orderId={data.id!} /> : null}
 
           {CANCELLABLE.includes(status) ? (
             <Button title={status === 'PENDING_PAYMENT' ? 'Huỷ đơn chưa thanh toán' : 'Huỷ đơn'} variant="outline" size="lg" fullWidth loading={action.isPending} onPress={() => void askCancel()} />

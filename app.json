@@ -35,7 +35,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "bonbon dùng vị trí hiện tại của bạn để tìm các quán giao tới chỗ bạn."
+          "locationWhenInUsePermission": "bonbon dùng vị trí của bạn để tìm các quán giao tới chỗ bạn, và khi bạn đi giao đơn thì cho khách thấy bạn đang ở đâu.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ],
       [

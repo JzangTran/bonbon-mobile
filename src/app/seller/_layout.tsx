@@ -4,6 +4,7 @@ import { ClipboardList, MessageCircle, Store, UtensilsCrossed } from 'lucide-rea
 import { OrderLiveProvider, useOrderLive } from '@/entities/order'
 import { shopStatus, useShop } from '@/entities/shop'
 import { registerForPush } from '@/features/push'
+import { CourierSharing } from '@/features/share-courier-location'
 import ShopStatusScreen from '@/screens/seller/shop-status'
 import { FloatingTabBar } from '@/shared/ui'
 
@@ -15,6 +16,7 @@ export default function SellerTabsLayout() {
   if (status !== 'APPROVED' && status !== 'CLOSING') return <ShopStatusScreen />
   return (
     <OrderLiveProvider>
+      <CourierSharing />
       <SellerTabs closing={status === 'CLOSING'} />
     </OrderLiveProvider>
   )

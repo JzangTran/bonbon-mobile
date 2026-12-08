@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, type ReactNode } from 'react'
 import { useSession } from '@/entities/session'
-import { MY_ORDERS_KEY } from './customer'
+import { MY_ORDERS_KEY, type CourierTrack } from './customer'
 import { useOrderSocket, type OrderEvent, type SocketState } from './live'
 
 const CustomerLiveContext = createContext<SocketState>('connecting')
@@ -15,7 +15,12 @@ export function CustomerLiveProvider({ children }: { children: ReactNode }) {
       void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
       void queryClient.invalidateQueries({ queryKey: ['notifications'] })
     }
-  }, () => void queryClient.invalidateQueries({ queryKey: ['chat'] }))
+  }, () => void queryClient.invalidateQueries({ queryKey: ['chat'] }), (event) => {
+    // the courier's dot moves at once; the way left is read again on its own timer
+    queryClient.setQueryData<CourierTrack>([...MY_ORDERS_KEY, 'courier', event.orderId], (old) =>
+      old ? { ...old, courier: { lat: event.lat, lng: event.lng, at: event.at } } : old,
+    )
+  })
   return <CustomerLiveContext.Provider value={state}>{children}</CustomerLiveContext.Provider>
 }
 

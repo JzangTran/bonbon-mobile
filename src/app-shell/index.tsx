@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { useEffect, useState, type ReactNode } from 'react'
 import { SessionProvider } from '@/entities/session'
 import { isApiProblem } from '@/shared/api'
+import { startActivity } from '@/shared/lib/activity'
 import { FeedbackHost, TextScaleProvider, ToastProvider } from '@/shared/ui'
 import { AppGate } from './app-gate'
 import { DocumentTitle } from './document-title'
@@ -41,6 +42,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         },
       }),
   )
+
+  useEffect(() => startActivity(), [])
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync()

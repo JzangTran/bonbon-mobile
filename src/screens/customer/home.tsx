@@ -2,7 +2,7 @@ import { Image } from 'expo-image'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { Check, ChevronUp } from 'lucide-react-native'
 import { StatusBar } from 'expo-status-bar'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -13,6 +13,7 @@ import { afterSignIn } from '@/features/after-sign-in'
 import { SkeletonGroup, Skeleton, Button, Card, ErrorState, Text, fonts, radius, showTabBar, spacing, tabBarFollowScroll, tabBarMotion, touchTarget, useTheme , FeedbackRegion } from '@/shared/ui'
 
 import { useCart } from '@/entities/cart'
+import { impressionTracker, track } from '@/shared/lib/activity'
 import { CartBar } from '@/widgets/cart-bar'
 import { HomeHeader, HomeHeaderCompact } from '@/widgets/home-header'
 import { ShopFeedCard, ShopFeedSkeleton } from '@/widgets/shop-feed-card'
@@ -21,6 +22,8 @@ import { FilterBar, FilterSheets, type FilterPanel } from './home-filters'
 
 /** How far down (px) the page must be before the way back to the top is offered. */
 const BACK_TO_TOP_AFTER = 400
+/** A card counts as shown once half of it has been on screen. */
+const VIEWABILITY = { itemVisiblePercentThreshold: 50 }
 
 /**
  * The first screen of the app, signed in or not (owner design 2026-11-03): the orange header (address, favourites, orders, scan,
@@ -53,6 +56,19 @@ export default function CustomerHomeScreen() {
   const outOfArea = feed.data?.pages[0]?.outOfArea === true
 
   const list = useRef<FlatList<FeedCard>>(null)
+
+  // What the list showed, for the activity record: each shop (and the first dishes of its row, what fits on screen) once per list.
+  const [impressions] = useState(() => impressionTracker('HOME'))
+  useEffect(() => impressions.reset(point.position), [impressions, filters, point.position])
+  // stable for the list's lifetime: FlatList does not accept a new onViewableItemsChanged after the first render
+  const onViewable = useCallback(({ changed }: { changed: { item: unknown; index?: number | null; isViewable: boolean }[] }) => {
+    for (const token of changed) {
+      if (!token.isViewable || token.index == null) continue
+      const card = token.item as FeedCard
+      impressions.seen(card.shop.id, token.index)
+      for (const dish of card.dishes.slice(0, 3)) impressions.seen(card.shop.id, token.index, dish.id)
+    }
+  }, [impressions])
   const scrollY = useSharedValue(0)
   const barTop = useSharedValue(0)
   const compactHeight = useSharedValue(0)
@@ -123,7 +139,11 @@ export default function CustomerHomeScreen() {
       <HomeHeader {...headerActions} dealMaxPercent={dealMax} onDeals={() => router.push('/customer/deals')} />
       <CategoryStrip
         selected={filters.cuisines}
-        onSelect={(id) => applyFilters({ ...filters, cuisines: filters.cuisines.includes(id) ? filters.cuisines.filter((c) => c !== id) : [...filters.cuisines, id] })}
+        onSelect={(id) => {
+          const on = filters.cuisines.includes(id)
+          if (!on) track({ type: 'CATEGORY_OPEN', surface: 'HOME', categoryId: id })
+          applyFilters({ ...filters, cuisines: on ? filters.cuisines.filter((c) => c !== id) : [...filters.cuisines, id] })
+        }}
       />
       {/* Where the list starts: the filters appear only once the page has scrolled to here (owner 2026-11-09). */}
       <View
@@ -171,7 +191,9 @@ export default function CustomerHomeScreen() {
         contentContainerStyle={{ minHeight: screenHeight + listTop }}
         data={cards}
         keyExtractor={(c) => c.shop.id}
-        renderItem={({ item }: { item: FeedCard }) => <ShopFeedCard card={item} favorite={favoriteIds.has(item.shop.id)} />}
+        renderItem={({ item, index }: { item: FeedCard; index: number }) => <ShopFeedCard card={item} favorite={favoriteIds.has(item.shop.id)} surface="HOME" position={index} />}
+        onViewableItemsChanged={onViewable}
+        viewabilityConfig={VIEWABILITY}
         ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: theme.divider }]} />}
         ListHeaderComponent={header}
         ListEmptyComponent={

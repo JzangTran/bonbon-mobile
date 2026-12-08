@@ -3420,6 +3420,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hỏi trợ lý AI gợi ý món
+         * @description Khách nói muốn ăn gì (vd "trưa nay ăn gì dưới 50k"), trợ lý chọn 1 đến 4 món trong các quán giao tới điểm đã gửi (các quán đang mở ở trang chủ, trừ quán khách đã ẩn). Trợ lý không chọn được món nào (câu hỏi ngoài chuyện ăn uống, hay không món nào hợp) thì trả một câu cố định, không có món. Mô hình ngôn ngữ chạy trên server của nền tảng (Ollama), không gửi cuộc trò chuyện ra ngoài; server không lưu cuộc trò chuyện, app gửi lại cả đoạn mỗi lần hỏi. Món mô hình tự bịa bị bỏ, nên mọi món trả về đều đặt được. Giới hạn 10 câu mỗi phút, 60 câu mỗi giờ.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["askDishAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activity/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi sự kiện hoạt động
+         * @description Không bắt buộc đăng nhập: khách chưa đăng nhập được ghi theo `deviceId`. Có token khách hàng thì sự kiện gắn với tài khoản. Trường cần theo `type`: `SEARCH` cần `query`; `CATEGORY_OPEN` cần `categoryId`; `IMPRESSION` cần `surface` và `items`; `SHOP_VIEW`, `CHECKOUT_START` cần `shopId`; `DISH_VIEW` cần `dishId`, `shopId`; `CART_ADD`, `CART_REMOVE` cần `dishId`, `shopId`, `quantity`; `APP_OPEN` không cần gì. Sự kiện thiếu trường bị bỏ chứ không làm hỏng cả lô. Nền tảng `X-App-Platform` (ANDROID, IOS) và `X-App-Version` lấy từ header. Giới hạn 30 lô mỗi phút cho mỗi thiết bị.
+         *
+         *     **Cần đăng nhập**, quyền `permitAll()`.
+         */
+        post: operations["recordActivity"];
+        /**
+         * Xoá lịch sử hoạt động
+         * @description Xoá mọi sự kiện đã ghi khi khách đăng nhập. Danh sách gợi ý sẽ không còn dựa trên thói quen cũ.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        delete: operations["clearMyActivity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts": {
         parameters: {
             query?: never;
@@ -8741,6 +8791,186 @@ export interface components {
             /** @enum {string} */
             status?: "NEW" | "SELLER";
         };
+        /** @description Cả cuộc trò chuyện (app giữ, server không lưu), tin cuối là của khách, cùng điểm giao hàng. */
+        AssistantChatRequest: {
+            /** @description Tối đa 12 tin, cũ trước. */
+            messages: components["schemas"]["AssistantTurn"][];
+            /**
+             * Format: double
+             * @description Vĩ độ điểm giao hàng.
+             */
+            lat: number;
+            /**
+             * Format: double
+             * @description Kinh độ điểm giao hàng.
+             */
+            lng: number;
+        };
+        AssistantTurn: {
+            /**
+             * @description USER là khách, ASSISTANT là trợ lý.
+             * @enum {string}
+             */
+            role: "USER" | "ASSISTANT";
+            /** @description Nội dung, tối đa 500 ký tự. */
+            text: string;
+        };
+        /** @description Câu trả lời của trợ lý và các món nó gợi ý, món nào cũng đặt được ở quán giao tới điểm đã gửi. */
+        AssistantChatReply: {
+            /** @description Câu trả lời, tiếng Việt. */
+            reply?: string;
+            /** @description 0 đến 4 món gợi ý, mỗi món kèm quán của nó. */
+            dishes?: components["schemas"]["AssistantSuggestion"][];
+            /** @description Không quán nào giao tới điểm này, nên không có gợi ý. */
+            outOfArea?: boolean;
+        };
+        AssistantSuggestion: {
+            dish?: components["schemas"]["FeedDish"];
+            shop?: components["schemas"]["Shop"];
+        };
+        FeedDish: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            name?: string;
+            photoUrl?: string;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            price?: number;
+            /** Format: int32 */
+            originalPrice?: number;
+            /** Format: int32 */
+            discountPercent?: number;
+        };
+        Shop: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            name?: string;
+            logoUrl?: string;
+            coverUrl?: string;
+            address?: string;
+            /** Format: double */
+            distanceKm?: number;
+            open?: boolean;
+            deliveryRadiusKm?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            deliveryFee?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            freeDeliveryThreshold?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            minOrderValue?: number;
+            /** Format: double */
+            ratingAverage?: number;
+            /** Format: int32 */
+            ratingCount?: number;
+        };
+        /** @description Các sự kiện app gom lại rồi gửi một lần (khi đủ 20 sự kiện, sau 30 giây, hoặc khi app xuống nền). */
+        ActivityBatch: {
+            /**
+             * Format: uuid
+             * @description Id ngẫu nhiên app tạo khi cài đặt, giữ nguyên giữa các lần mở. Không phải id phần cứng.
+             */
+            deviceId: string;
+            /**
+             * Format: uuid
+             * @description Id phiên, app tạo mới khi mở lại sau hơn 30 phút ở nền.
+             */
+            sessionId: string;
+            events: components["schemas"]["ActivityEvent"][];
+        };
+        /** @description Một sự kiện. Trường nào cần tuỳ theo `type` (xem mô tả endpoint); trường không thuộc loại đó bị bỏ qua. */
+        ActivityEvent: {
+            /** @enum {string} */
+            type: "APP_OPEN" | "SEARCH" | "CATEGORY_OPEN" | "IMPRESSION" | "SHOP_VIEW" | "DISH_VIEW" | "CART_ADD" | "CART_REMOVE" | "CHECKOUT_START";
+            /**
+             * Format: date-time
+             * @description Thời điểm xảy ra trên điện thoại. Cũ hơn 3 ngày thì bị bỏ, ở tương lai thì lấy giờ server.
+             */
+            at: string;
+            /**
+             * @description Màn hình nơi sự kiện xảy ra.
+             * @enum {string}
+             */
+            surface?: "HOME" | "SEARCH" | "CATEGORY" | "SHOP" | "FAVORITES" | "ORDERS" | "ASSISTANT" | "NOTIFICATION" | "LINK" | "CART" | "OTHER";
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            shopId?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            dishId?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            categoryId?: string;
+            /** @description SEARCH: từ khoá đã gõ. */
+            query?: string;
+            /**
+             * Format: int32
+             * @description SEARCH: số kết quả trả về.
+             */
+            resultCount?: number;
+            /**
+             * Format: int32
+             * @description CART_ADD, CART_REMOVE: số phần.
+             */
+            quantity?: number;
+            /**
+             * Format: int32
+             * @description SHOP_VIEW, DISH_VIEW: vị trí (từ 0) trong danh sách nơi khách bấm vào.
+             */
+            position?: number;
+            /** @description IMPRESSION: những gì hiện trên màn hình, theo thứ tự. */
+            items?: components["schemas"]["ActivityItem"][];
+            /**
+             * Format: double
+             * @description Toạ độ danh sách đang hiển thị cho (điểm giao). Server làm tròn còn khoảng 100 m.
+             */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+        };
+        ActivityItem: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            shopId: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            dishId?: string;
+            /** Format: int32 */
+            position: number;
+        };
+        /** @description Số sự kiện đã lưu và số bị bỏ (thiếu trường bắt buộc của loại đó, hoặc cũ hơn 3 ngày). App không gửi lại các sự kiện bị bỏ. */
+        ActivityReceipt: {
+            /** Format: int32 */
+            accepted?: number;
+            /** Format: int32 */
+            dropped?: number;
+        };
         CreateAccountRequest: {
             email: string;
             name: string;
@@ -8974,40 +9204,6 @@ export interface components {
             recipientName?: string;
             recipientPhone?: string;
             note?: string;
-        };
-        Shop: {
-            /**
-             * Format: uuid
-             * @description UUID.
-             */
-            id?: string;
-            name?: string;
-            logoUrl?: string;
-            coverUrl?: string;
-            address?: string;
-            /** Format: double */
-            distanceKm?: number;
-            open?: boolean;
-            deliveryRadiusKm?: number;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            deliveryFee?: number;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            freeDeliveryThreshold?: number;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            minOrderValue?: number;
-            /** Format: double */
-            ratingAverage?: number;
-            /** Format: int32 */
-            ratingCount?: number;
         };
         VendorPage: {
             items?: components["schemas"]["Shop"][];
@@ -11153,24 +11349,6 @@ export interface components {
             shop?: components["schemas"]["Shop"];
             dishes?: components["schemas"]["FeedDish"][];
         };
-        FeedDish: {
-            /**
-             * Format: uuid
-             * @description UUID.
-             */
-            id?: string;
-            name?: string;
-            photoUrl?: string;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            price?: number;
-            /** Format: int32 */
-            originalPrice?: number;
-            /** Format: int32 */
-            discountPercent?: number;
-        };
         HomeFeedPage: {
             items?: components["schemas"]["FeedCard"][];
             /** Format: int32 */
@@ -11398,6 +11576,13 @@ export interface components {
             /** @description Có bản mới hơn nhưng bản đang chạy vẫn dùng được: app nhắc một lần mỗi ngày. */
             updateAvailable?: boolean;
             maintenance?: components["schemas"]["MaintenanceStatus"];
+        };
+        ActivityCleared: {
+            /**
+             * Format: int32
+             * @description Số sự kiện đã xoá.
+             */
+            deleted?: number;
         };
     };
     responses: never;
@@ -24961,6 +25146,210 @@ export interface operations {
             };
             /** @description - `TOO_MANY_REQUESTS`: Gửi quá nhiều lần trong thời gian ngắn; đợi rồi thử lại. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    askDishAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantChatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantChatReply"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `INVALID_CONVERSATION`: Tin cuối không phải của khách, hoặc có tin rỗng.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `TOO_MANY_REQUESTS`: Hỏi quá 10 câu một phút hoặc 60 câu một giờ. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ASSISTANT_UNAVAILABLE`: Mô hình đang tắt, đang bận trả lời người khác, quá chậm hoặc trả lời hỏng. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordActivity: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Platform"?: string;
+                "X-App-Version"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityBatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityReceipt"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `permitAll()`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `TOO_MANY_REQUESTS`: Hơn 30 lô trong một phút từ cùng thiết bị. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    clearMyActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityCleared"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

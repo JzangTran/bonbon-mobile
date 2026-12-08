@@ -29,17 +29,20 @@ export function CourierMapCard({ orderId }: { orderId: string }) {
   const path = data?.path
   if (!road && path && path.length >= 2) setRoad(path.map(toSpot).filter((p): p is Spot => p !== null))
   const route = useMemo(() => road ?? [], [road])
+  const courier = toSpot(data?.courier ?? null)
+  // once a position came, a missing one later means the phone went quiet (the server forgets a position after two minutes)
+  const [seen, setSeen] = useState(false)
+  if (courier && !seen) setSeen(true)
 
   if (!destination) return null
-  const courier = toSpot(data?.courier ?? null)
   const at = data?.courier?.at ? Date.parse(data.courier.at) : null
-  const fresh = courier && at != null && now - at < STALE_MS
+  const fresh = courier != null && at != null && now - at < STALE_MS
 
   return (
     <Card>
       <Text variant="titleSm">Người giao đang ở đâu</Text>
       <Text variant="bodySm" muted>
-        {status(fresh ? courier : null, courier != null, data?.distanceKm, data?.durationMinutes)}
+        {status(fresh ? courier : null, seen, data?.distanceKm, data?.durationMinutes)}
       </Text>
       <OsmMap
         lat={destination.lat}
@@ -50,10 +53,11 @@ export function CourierMapCard({ orderId }: { orderId: string }) {
         fromColor={theme.textMuted}
         route={route}
         me={courier}
+        meStale={!fresh}
       />
       <View style={styles.legend}>
         <Text variant="caption" muted>
-          Ghim cam là chỗ giao, ghim xám là quán{courier ? ', chấm xanh là người giao' : ''}.
+          Ghim cam là chỗ giao, ghim xám là quán{courier ? (fresh ? ', chấm xanh là người giao' : ', chấm xám nhạt là vị trí cuối của người giao') : ''}.
         </Text>
       </View>
     </Card>

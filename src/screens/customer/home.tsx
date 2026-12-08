@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { Check, ChevronUp } from 'lucide-react-native'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDeliveryPoint, useLocateOnAppOpen } from '@/entities/address'
@@ -13,7 +13,7 @@ import { afterSignIn } from '@/features/after-sign-in'
 import { SkeletonGroup, Skeleton, Button, Card, ErrorState, Text, fonts, radius, showTabBar, spacing, tabBarFollowScroll, tabBarMotion, touchTarget, useTheme , FeedbackRegion } from '@/shared/ui'
 
 import { useCart } from '@/entities/cart'
-import { impressionTracker, track } from '@/shared/lib/activity'
+import { flush, impressionTracker, track } from '@/shared/lib/activity'
 import { CartBar } from '@/widgets/cart-bar'
 import { HomeHeader, HomeHeaderCompact } from '@/widgets/home-header'
 import { ShopFeedCard, ShopFeedSkeleton } from '@/widgets/shop-feed-card'
@@ -89,6 +89,23 @@ export default function CustomerHomeScreen() {
     },
   )
   useFocusEffect(useCallback(() => showTabBar, []))
+  // Back on the home page after looking around: what was just seen goes out now, so the next load of the list already knows it.
+  useFocusEffect(
+    useCallback(() => {
+      void flush()
+    }, []),
+  )
+  // Pulling the list down orders it again for what the customer did a moment ago (the server asks insight on the first page).
+  const [pulling, setPulling] = useState(false)
+  const refresh = async () => {
+    setPulling(true)
+    try {
+      await flush()
+      await feed.refetch()
+    } finally {
+      setPulling(false)
+    }
+  }
   // The cart bar rides just above the tab bar and drops with it.
   const cartStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -(1 - tabBarMotion.hidden.value) * tabBarMotion.height.value }] }))
   // "Back to the top": once the page is well down and the finger comes back up, a little above the tab bar (and the cart bar, when there is one).
@@ -186,6 +203,7 @@ export default function CustomerHomeScreen() {
       <Animated.FlatList
         ref={list as never}
         onScroll={onScroll}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} tintColor={theme.textMuted} />}
         scrollEventThrottle={16}
         // Tall enough to scroll to the filters even with a few shops, or the filters could not be reached to undo them.
         contentContainerStyle={{ minHeight: screenHeight + listTop }}

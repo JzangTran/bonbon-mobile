@@ -1622,6 +1622,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{id}/delivery-incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quán báo sự cố khi đang giao
+         * @description Dành cho quán, khi đơn `OUT_FOR_DELIVERY`: lý do (`VEHICLE`, `ACCIDENT`, `TRAFFIC`, `WEATHER`, `LOST`, `OTHER`), ghi chú và cần thêm bao nhiêu phút (5 đến 120). Khách nhận thông báo kèm giờ dự kiến mới và được huỷ miễn phí. Tối đa 3 lần mỗi đơn; không giao được nữa thì huỷ đơn kèm lý do.
+         *
+         *     **Cần đăng nhập**, quyền `order:write`.
+         */
+        post: operations["reportDeliveryIncident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{id}/confirm": {
         parameters: {
             query?: never;
@@ -1677,7 +1699,7 @@ export interface paths {
         put?: never;
         /**
          * Huỷ đơn
-         * @description Miễn phí khi đơn còn `PENDING_PAYMENT` (bỏ thanh toán), `PLACED` hoặc `CONFIRMED`; quán đã bắt đầu chuẩn bị thì không huỷ được. Lý do không bắt buộc.
+         * @description Miễn phí khi đơn còn `PENDING_PAYMENT` (bỏ thanh toán), `PLACED` hoặc `CONFIRMED`; quán đã bắt đầu chuẩn bị thì không huỷ được, trừ khi đơn đang giao mà đã trễ hoặc quán báo sự cố (`deliveryWatch.customerMayCancel`): khi đó huỷ miễn phí, tiền đã trả online được hoàn đủ. Lý do không bắt buộc. Quán cũng dùng đường này, kể cả lúc đang giao (bắt buộc lý do, tính lỗi cho quán).
          *
          *     **Cần đăng nhập**, quyền `hasAnyAuthority('order:cancel', 'order:write')`.
          */
@@ -7673,6 +7695,33 @@ export interface components {
             address?: string;
             note?: string;
         };
+        /** @description Sự cố quán báo gần nhất khi đang giao. */
+        OrderDeliveryIncident: {
+            /** @description `VEHICLE` xe hỏng, `ACCIDENT` tai nạn, `TRAFFIC` kẹt đường, `WEATHER` thời tiết, `LOST` lạc đường hoặc không tìm thấy địa chỉ, `OTHER` khác. */
+            reason?: string;
+            note?: string;
+            /** Format: int32 */
+            delayMinutes?: number;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            reportedAt?: string;
+        };
+        /** @description Tình hình đơn đang giao. */
+        OrderDeliveryWatch: {
+            /** @description Vắng mặt khi quán chưa báo sự cố. */
+            incident?: components["schemas"]["OrderDeliveryIncident"];
+            /**
+             * Format: date-time
+             * @description Giờ dự kiến tới: thời gian giao thường lệ trong khu, hoặc theo sự cố quán báo gần nhất.
+             */
+            expectedBy?: string;
+            /** @description Đã quá giờ dự kiến. */
+            late?: boolean;
+            /** @description Khách được huỷ miễn phí (đơn trễ hoặc quán đã báo sự cố); tiền đã trả online được hoàn đủ. */
+            customerMayCancel?: boolean;
+        };
         OrderDetail: {
             /**
              * Format: uuid
@@ -7713,6 +7762,8 @@ export interface components {
             handoverDeadline?: string;
             /** @description Chỉ khi người xem là quán: điện thoại và địa chỉ của khách đã bị che vì đơn đã xong và hết thời hạn khiếu nại. */
             contactMasked?: boolean;
+            /** @description Chỉ khi đơn đang giao: giờ dự kiến tới, đã trễ chưa, sự cố quán báo gần nhất, và khách có được huỷ không. */
+            deliveryWatch?: components["schemas"]["OrderDeliveryWatch"];
         };
         OrderLine: {
             /**
@@ -7979,6 +8030,16 @@ export interface components {
             refundAmount?: number;
             lines?: components["schemas"]["OrderCaseLine"][];
         };
+        /** @description Quán báo sự cố khi đang giao. */
+        DeliveryIncidentRequest: {
+            reason: string;
+            note?: string;
+            /**
+             * Format: int32
+             * @description Cần thêm bao nhiêu phút nữa, 5 đến 120.
+             */
+            delayMinutes: number;
+        };
         OrderCasePhotoUpload: {
             /** @description Gửi khoá này trong `photoKeys` khi báo vấn đề. */
             photoKey?: string;
@@ -8175,6 +8236,24 @@ export interface components {
             /** @description Vì sao quán cho rằng điểm này không đúng. */
             reason: string;
         };
+        DeliveryProblemIncident: {
+            reason?: string;
+            note?: string;
+            /** Format: int32 */
+            delayMinutes?: number;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            reportedAt?: string;
+        };
+        DeliveryProblemWatch: {
+            incident?: components["schemas"]["DeliveryProblemIncident"];
+            /** Format: date-time */
+            expectedBy?: string;
+            late?: boolean;
+            customerMayCancel?: boolean;
+        };
         Line: {
             name?: string;
             /** Format: int32 */
@@ -8241,6 +8320,7 @@ export interface components {
              */
             handoverDeadline?: string;
             timeline?: components["schemas"]["Step"][];
+            deliveryWatch?: components["schemas"]["DeliveryProblemWatch"];
         };
         Step: {
             /** @enum {string} */
@@ -19032,6 +19112,93 @@ export interface operations {
              * @description - `ORDER_NOT_DELIVERED`: Đơn chưa ở trạng thái đã giao.
              *     - `REPORT_WINDOW_CLOSED`: Đã quá 24 giờ kể từ khi đơn được giao.
              *     - `CASE_ALREADY_FILED`: Đơn đã có khiếu nại; kèm `caseId` để xem.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportDeliveryIncident: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeliveryIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:write`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ORDER_NOT_FOUND`: Đơn không tồn tại hoặc không phải của quán người gọi. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `NOT_OUT_FOR_DELIVERY`: Đơn không ở bước đang giao; `status` là trạng thái hiện tại.
+             *     - `TOO_MANY_INCIDENT_REPORTS`: Đơn đã báo sự cố 3 lần.
+             *     - `SHOP_NOT_APPROVED`: Người gọi chưa có cửa hàng được duyệt.
              */
             409: {
                 headers: {

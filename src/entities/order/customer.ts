@@ -44,6 +44,26 @@ export function useMyOrder(id: string, live: boolean) {
   })
 }
 
+export type CourierTrack = components['schemas']['OrderCourierTrack']
+
+/**
+ * The map of an order out for delivery: the courier (moved live by the socket), the shop, the drop-off and the way left. The way and
+ * its time are read again every 30 s; the server answers from the route it already has, so this costs no road-service call.
+ */
+export function useCourierTrack(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...MY_ORDERS_KEY, 'courier', id],
+    enabled,
+    retry: false,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/orders/{id}/courier', { params: { path: { id } } })
+      if (error || !data) throw error
+      return data
+    },
+  })
+}
+
 /** Cancel (free until the shop starts preparing; an unpaid order can be abandoned) or confirm received; the answer is the updated order. */
 export function useCustomerOrderAction(id: string) {
   const queryClient = useQueryClient()

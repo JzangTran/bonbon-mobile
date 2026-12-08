@@ -18,16 +18,33 @@ export type ChatEvent = {
   messageId: string
 }
 
+/** Where the person delivering one of the customer's orders is, as the shop's phone just sent it. */
+export type CourierEvent = {
+  type: 'courier'
+  channel: 'customer'
+  orderId: string
+  lat: number
+  lng: number
+  at: string
+}
+
 export type SocketState = 'connecting' | 'live' | 'offline'
 
 /** Live order updates (track-order.md): auth in the first message, reconnect with a growing pause. The event is only a hint. */
-export function useOrderSocket(accessToken: string | null, onEvent: (event: OrderEvent) => void, onMessage?: (event: ChatEvent) => void): SocketState {
+export function useOrderSocket(
+  accessToken: string | null,
+  onEvent: (event: OrderEvent) => void,
+  onMessage?: (event: ChatEvent) => void,
+  onCourier?: (event: CourierEvent) => void,
+): SocketState {
   const [state, setState] = useState<SocketState>('connecting')
   const handler = useRef(onEvent)
   const messageHandler = useRef(onMessage)
+  const courierHandler = useRef(onCourier)
   useEffect(() => {
     handler.current = onEvent
     messageHandler.current = onMessage
+    courierHandler.current = onCourier
   })
 
   useEffect(() => {
@@ -50,6 +67,8 @@ export function useOrderSocket(accessToken: string | null, onEvent: (event: Orde
             handler.current(body as OrderEvent)
           } else if (body.type === 'message') {
             messageHandler.current?.(body as ChatEvent)
+          } else if (body.type === 'courier') {
+            courierHandler.current?.(body as CourierEvent)
           }
         } catch {
           // A malformed message is ignored: the next fetch tells the truth anyway.

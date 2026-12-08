@@ -5,6 +5,7 @@ import { memo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ratingCountLabel, useFavoriteToggle, useHideShop, type FeedCard, type FeedDish } from '@/entities/feed'
 import { useSession } from '@/entities/session'
+import { track, type ActivitySurface } from '@/shared/lib/activity'
 import { formatVnd } from '@/shared/lib/format'
 import { mockPhoto } from '@/shared/lib/mock-photos'
 import { SkeletonGroup, Skeleton, Sheet, Text, fonts, radius, spacing, touchTarget, useTheme, useFeedback } from '@/shared/ui'
@@ -13,14 +14,29 @@ const TILE = 116
 
 /**
  * A shop on the home page: its logo, name and rating, a "more" button (favourite, hide), then a row of up to 10 of its dishes that
- * scrolls sideways. Pressing the shop or a dish opens its menu.
+ * scrolls sideways. Pressing the shop or a dish opens its menu. {@code surface} and {@code position} (its place in the list) go with
+ * what the customer opened, for the activity record.
  */
-export const ShopFeedCard = memo(function ShopFeedCard({ card, favorite = false }: { card: FeedCard; favorite?: boolean }) {
+export const ShopFeedCard = memo(function ShopFeedCard({
+  card,
+  favorite = false,
+  surface = 'OTHER',
+  position,
+}: {
+  card: FeedCard
+  favorite?: boolean
+  surface?: ActivitySurface
+  position?: number
+}) {
   const theme = useTheme()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const { shop, dishes } = card
-  const open = () => router.push({ pathname: '/customer/vendor', params: { id: shop.id } })
+  const open = () => router.push({ pathname: '/customer/vendor', params: { id: shop.id, src: surface, pos: position ?? '' } })
+  const openDish = (dishId: string) => {
+    track({ type: 'DISH_VIEW', surface, shopId: shop.id, dishId, position })
+    open()
+  }
 
   return (
     <View style={styles.card}>
@@ -72,7 +88,7 @@ export const ShopFeedCard = memo(function ShopFeedCard({ card, favorite = false 
       {dishes.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dishes}>
           {dishes.map((dish) => (
-            <DishTile key={dish.id} dish={dish} onPress={open} />
+            <DishTile key={dish.id} dish={dish} onPress={() => openDish(dish.id)} />
           ))}
         </ScrollView>
       ) : null}

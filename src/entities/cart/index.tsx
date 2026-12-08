@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { track } from '@/shared/lib/activity'
 
 /** The shop a cart belongs to, with what checkout needs to show the fee and the minimum before asking the server. */
 export type CartShop = {
@@ -122,18 +123,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (shop: CartShop, line: Omit<CartLine, 'key'>) => {
       if (state.shop && state.shop.id !== shop.id && state.lines.length > 0) return 'other-shop' as const
       setState((current) => addTo(current, shop, line))
+      track({ type: 'CART_ADD', shopId: shop.id, dishId: line.menuItemId, quantity: line.quantity })
       return 'added' as const
     },
     [state.shop, state.lines.length],
   )
-  const replaceWith = useCallback((shop: CartShop, line: Omit<CartLine, 'key'>) => setState(addTo(EMPTY, shop, line)), [])
+  const replaceWith = useCallback((shop: CartShop, line: Omit<CartLine, 'key'>) => {
+    setState(addTo(EMPTY, shop, line))
+    track({ type: 'CART_ADD', shopId: shop.id, dishId: line.menuItemId, quantity: line.quantity })
+  }, [])
   const replaceAll = useCallback((shop: CartShop, lines: Omit<CartLine, 'key'>[]) => setState(lines.reduce((acc, l) => addTo(acc, shop, l), EMPTY)), [])
   const setQuantity = useCallback((key: string, quantity: number) => {
+    const line = state.lines.find((l) => l.key === key)
+    const delta = Math.min(MAX_LINE_QUANTITY, Math.max(0, quantity)) - (line?.quantity ?? 0)
+    if (line && state.shop && delta !== 0) {
+      track({ type: delta > 0 ? 'CART_ADD' : 'CART_REMOVE', surface: 'CART', shopId: state.shop.id, dishId: line.menuItemId, quantity: Math.abs(delta) })
+    }
     setState((current) => {
       const lines = quantity <= 0 ? current.lines.filter((l) => l.key !== key) : current.lines.map((l) => (l.key === key ? { ...l, quantity: Math.min(MAX_LINE_QUANTITY, quantity) } : l))
       return lines.length === 0 ? EMPTY : { ...current, lines }
     })
-  }, [])
+  }, [state.lines, state.shop])
   const setVoucher = useCallback((voucher: CartVoucher | null) => setState((current) => ({ ...current, voucher })), [])
   const clear = useCallback(() => setState(EMPTY), [])
 

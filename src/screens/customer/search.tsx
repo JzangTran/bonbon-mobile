@@ -13,6 +13,7 @@ import { PAST_STATUSES, useMyOrders } from '@/entities/order'
 import { useSession } from '@/entities/session'
 import { useShopsInArea } from '@/entities/vendor'
 import { problemMessage } from '@/shared/api'
+import { track } from '@/shared/lib/activity'
 import { Button, Card, Notice, Skeleton, SkeletonGroup, Text, fonts, radius, spacing, touchTarget, typography, useTheme } from '@/shared/ui'
 
 const RECENT_KEY = 'search.recent'
@@ -98,8 +99,18 @@ export default function SearchScreen() {
   const list = results.data?.items ?? []
   const waiting = Boolean(point.position) && (typed !== debounced || results.isLoading)
 
-  const openShop = (id: string | undefined) => {
-    if (id) router.push({ pathname: '/customer/vendor', params: { id } })
+  // A search counts once the words have stayed put for a moment with their results on screen, so typing "bún bò" is one search, not five.
+  const resultCount = results.data ? list.length : null
+  useEffect(() => {
+    if (!debounced || resultCount === null) return
+    const timer = setTimeout(() => track({ type: 'SEARCH', surface: 'SEARCH', query: debounced.slice(0, 100), resultCount, lat: point.position?.lat, lng: point.position?.lng }), 1200)
+    return () => clearTimeout(timer)
+    // the position only travels with the search, it does not start one
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced, resultCount])
+
+  const openShop = (id: string | undefined, position?: number) => {
+    if (id) router.push({ pathname: '/customer/vendor', params: { id, src: 'SEARCH', pos: position ?? '' } })
   }
 
   return (
@@ -155,14 +166,14 @@ export default function SearchScreen() {
             ) : (
               <View>
                 {results.data && list.length === 0 ? <Text muted>Không có quán hoặc món nào khớp “{debounced}”.</Text> : null}
-                {list.map((shop) => (
+                {list.map((shop, index) => (
                   <Pressable
                     key={shop.id}
                     accessibilityRole="button"
                     accessibilityLabel={shop.name}
                     onPress={() => {
                       remember(shop.name ?? '')
-                      openShop(shop.id)
+                      openShop(shop.id, index)
                     }}
                     style={({ pressed }) => [styles.result, pressed && { backgroundColor: theme.surfaceMuted }]}
                   >

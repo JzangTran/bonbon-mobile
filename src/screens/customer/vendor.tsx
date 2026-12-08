@@ -3,7 +3,7 @@ import { ReportSheet, type ReportTarget } from '@/features/report-content'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ChevronLeft, ChevronRight, BadgePercent, Heart, Motorbike, Plus, Star, Store } from 'lucide-react-native'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDeliveryPoint } from '@/entities/address'
@@ -18,11 +18,13 @@ import { mockPhoto } from '@/shared/lib/mock-photos'
 import { SkeletonGroup, Skeleton, Button, Notice, Sheet, Text, fonts, radius, spacing, useTheme, useFeedback , FeedbackRegion } from '@/shared/ui'
 
 import { CartBar } from '@/widgets/cart-bar'
+import { track, type ActivitySurface } from '@/shared/lib/activity'
 import { DishSheet } from './dish-sheet'
 
 const COVER_HEIGHT = 210
 const VOUCHERS_SHOWN = 4
 const GLASS = 'rgba(0,0,0,0.42)'
+const SURFACES: readonly ActivitySurface[] = ['HOME', 'SEARCH', 'CATEGORY', 'SHOP', 'FAVORITES', 'ORDERS', 'ASSISTANT', 'NOTIFICATION', 'LINK', 'CART', 'OTHER']
 const WHITE = '#FFFFFF'
 
 /**
@@ -30,7 +32,8 @@ const WHITE = '#FFFFFF'
  * name in a block floating over the picture's lower edge; its vouchers; then its dishes by section.
  */
 export default function VendorScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  // src and pos: where the customer opened the shop from and its place in that list (activity record); absent from a link or a scan
+  const { id, src, pos } = useLocalSearchParams<{ id: string; src?: string; pos?: string }>()
   const router = useRouter()
   const theme = useTheme()
   const insets = useSafeAreaInsets()
@@ -42,8 +45,22 @@ export default function VendorScreen() {
   const favorites = useFavoriteShops(null, !!session)
   const toggleFavorite = useFavoriteToggle()
   const [dish, setDish] = useState<ShopDish | null>(null)
+  useEffect(() => {
+    if (!id) return
+    const surface = SURFACES.find((s) => s === src) ?? 'LINK'
+    const position = pos ? Number(pos) : undefined
+    track({ type: 'SHOP_VIEW', surface, shopId: id, position: Number.isInteger(position) ? position : undefined })
+    // once per visit of this shop
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+  const openDish = (item: ShopDish, position: number) => {
+    if (id && item.id) track({ type: 'DISH_VIEW', surface: 'SHOP', shopId: id, dishId: item.id, position })
+    setDish(item)
+  }
   const [infoOpen, setInfoOpen] = useState(false)
   const shop = menu.data?.shop
+  /** Each dish's place in the whole menu, top to bottom across sections. */
+  const dishOrder = useMemo(() => new Map((menu.data?.sections ?? []).flatMap((s) => s.items ?? []).map((item, i) => [item.id ?? '', i])), [menu.data])
   // a shop seen from outside its delivery radius can be looked at, not ordered from
   const outOfRange = shop?.distanceKm != null && shop.deliveryRadiusKm != null && shop.distanceKm > Number(shop.deliveryRadiusKm)
   const orderable = Boolean(shop?.open) && !outOfRange
@@ -73,9 +90,9 @@ export default function VendorScreen() {
   }
 
   // A dish without choices goes straight in; one with choices opens them first.
-  const quickAdd = (item: ShopDish) => {
+  const quickAdd = (item: ShopDish, position: number) => {
     if ((item.optionGroups ?? []).length > 0) {
-      setDish(item)
+      openDish(item, position)
       return
     }
     void addToCart({ menuItemId: item.id!, name: item.name ?? '', basePrice: item.price ?? 0, options: [], quantity: 1 })
@@ -197,9 +214,10 @@ export default function VendorScreen() {
         {(menu.data?.sections ?? []).map((section) => (
           <View key={section.id} style={styles.section}>
             <Text variant="titleSm">{section.name}</Text>
-            {(section.items ?? []).map((item) => (
-              <DishRow key={item.id} item={item} canAdd={orderable} onOpen={() => setDish(item)} onAdd={() => quickAdd(item)} />
-            ))}
+            {(section.items ?? []).map((item) => {
+              const position = dishOrder.get(item.id ?? '') ?? 0
+              return <DishRow key={item.id} item={item} canAdd={orderable} onOpen={() => openDish(item, position)} onAdd={() => quickAdd(item, position)} />
+            })}
           </View>
         ))}
       </ScrollView>

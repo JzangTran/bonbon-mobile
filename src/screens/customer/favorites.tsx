@@ -17,7 +17,7 @@ export default function FavoritesScreen() {
       style={{ backgroundColor: theme.background }}
       data={favorites.data ?? []}
       keyExtractor={(c) => c.shop.id}
-      renderItem={({ item }) => <ShopFeedCard card={item} favorite />}
+      renderItem={({ item, index }) => <ShopFeedCard card={item} favorite surface="FAVORITES" position={index} />}
       ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: theme.divider }]} />}
       ListHeaderComponent={favorites.isError ? <Notice tone="error" message={problemMessage(favorites.error)} /> : undefined}
       ListEmptyComponent={

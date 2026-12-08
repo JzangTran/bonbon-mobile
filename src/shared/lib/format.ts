@@ -33,3 +33,10 @@ export function formatAgo(iso: string | null | undefined, now = Date.now()): str
   if (seconds < 86400) return `${Math.round(seconds / 3600)} giờ trước`
   return formatDateTime(iso)
 }
+
+const clock = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' })
+
+/** "18:35" in Vietnam time. */
+export function formatTime(iso: string | null | undefined): string {
+  return iso ? clock.format(new Date(iso)) : '—'
+}

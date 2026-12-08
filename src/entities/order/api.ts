@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, problemMessage, type components } from '@/shared/api'
 import { useFeedback } from '@/shared/ui'
-import type { OrderStatus } from './model'
+import type { DeliveryIncidentReason, OrderStatus } from './model'
 
 export type ShopOrderSummary = components['schemas']['ShopOrderSummary']
 export type ShopOrderDetail = components['schemas']['ShopOrderDetail']
@@ -94,5 +94,19 @@ export function useOrderAction(id: string) {
       // Somebody else may have moved it first: show what it really is now.
       void queryClient.invalidateQueries({ queryKey: SHOP_ORDERS_KEY })
     },
+  })
+}
+
+/** The shop reports a problem on the way: the customer hears the new expected time and may cancel for free. */
+export function useDeliveryIncident(id: string) {
+  const queryClient = useQueryClient()
+  const feedback = useFeedback()
+  return useMutation({
+    mutationFn: async (body: { reason: DeliveryIncidentReason; note?: string; delayMinutes: number }) => {
+      const { error } = await api.POST('/api/orders/{id}/delivery-incidents', { params: { path: { id } }, body })
+      if (error) throw error
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: [...SHOP_ORDERS_KEY, 'detail', id] }),
+    onError: (error) => feedback.error(problemMessage(error)),
   })
 }

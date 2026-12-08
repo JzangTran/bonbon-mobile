@@ -3,10 +3,10 @@ import { OrderNow } from './order-now'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useCart } from '@/entities/cart'
-import { OrderStatusBadge, useCustomerLive, useCustomerOrderAction, useMyOrder, type OrderStatus } from '@/entities/order'
+import { DELIVERY_INCIDENT_REASONS, OrderStatusBadge, useCustomerLive, useCustomerOrderAction, useMyOrder, type DeliveryIncidentReason, type OrderDetail, type OrderStatus } from '@/entities/order'
 import { problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
-import { formatDateTime, formatVnd } from '@/shared/lib/format'
+import { formatDateTime, formatTime, formatVnd } from '@/shared/lib/format'
 import { radius, SkeletonGroup, Skeleton, Button, Card, Notice, Screen, Text, fonts, spacing, useTheme, useFeedback } from '@/shared/ui'
 import { CourierMapCard } from './courier-map'
 import { NoShowAnswerCard } from './no-show-answer'
@@ -52,8 +52,12 @@ export default function CustomerOrderScreen() {
     previous.current = status
   }, [status, feedback])
 
+  const watch = data?.deliveryWatch
   const askCancel = async () => {
-    if (await confirm('Huỷ đơn này?', 'Bạn có thể huỷ miễn phí cho đến khi quán bắt đầu chuẩn bị.', 'Huỷ đơn')) {
+    const why = watch?.customerMayCancel
+      ? 'Đơn giao trễ hoặc gặp sự cố nên bạn được huỷ miễn phí; tiền đã trả trước được hoàn đủ.'
+      : 'Bạn có thể huỷ miễn phí cho đến khi quán bắt đầu chuẩn bị.'
+    if (await confirm('Huỷ đơn này?', why, 'Huỷ đơn')) {
       action.mutate('cancel', { onSuccess: () => feedback.success('Đã huỷ đơn. Nếu bạn đã trả trước, bonbon hoàn tiền và báo bạn khi xong.') })
     }
   }
@@ -106,9 +110,10 @@ export default function CustomerOrderScreen() {
           </View>
           <OrderNow status={status} address={data.delivery?.address} payExpiresAt={data.payment?.expiresAt} />
           {status === 'OUT_FOR_DELIVERY' ? <CourierMapCard orderId={data.id!} /> : null}
+          {status === 'OUT_FOR_DELIVERY' && watch ? <DeliveryWatchNotice watch={watch} /> : null}
 
-          {CANCELLABLE.includes(status) ? (
-            <Button title={status === 'PENDING_PAYMENT' ? 'Huỷ đơn chưa thanh toán' : 'Huỷ đơn'} variant="outline" size="lg" fullWidth loading={action.isPending} onPress={() => void askCancel()} />
+          {CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel) ? (
+            <Button title={status === 'PENDING_PAYMENT' ? 'Huỷ đơn chưa thanh toán' : status === 'OUT_FOR_DELIVERY' ? 'Huỷ đơn miễn phí' : 'Huỷ đơn'} variant="outline" size="lg" fullWidth loading={action.isPending} onPress={() => void askCancel()} />
           ) : null}
           {status === 'OUT_FOR_DELIVERY' ? (
             <Button title="Đã nhận được món" size="lg" fullWidth loading={action.isPending} onPress={() => action.mutate('received', { onSuccess: () => feedback.success('Đã xác nhận bạn nhận được món. Chúc bạn ngon miệng; bạn có thể đánh giá quán ở trang đơn.') })} />
@@ -254,3 +259,19 @@ const styles = StyleSheet.create({
   money: { fontVariant: ['tabular-nums'] },
   totals: { gap: spacing.xs, alignItems: 'flex-end' },
 })
+
+/** On the way: the expected time, and what the shop reported or that the order is late (report-delivery-incident.md). */
+function DeliveryWatchNotice({ watch }: { watch: NonNullable<OrderDetail['deliveryWatch']> }) {
+  const incident = watch.incident
+  const reason = incident?.reason ? DELIVERY_INCIDENT_REASONS[incident.reason as DeliveryIncidentReason] : null
+  if (reason) {
+    const note = incident?.note ? ` Quán nhắn: “${incident.note}”.` : ''
+    return <Notice tone="warning" message={`Quán báo sự cố: ${reason}. Dự kiến tới lúc ${formatTime(watch.expectedBy)}.${note} Bạn có thể chờ hoặc huỷ miễn phí.`} />
+  }
+  if (watch.late) return <Notice tone="warning" message={`Đơn đang trễ so với dự kiến (${formatTime(watch.expectedBy)}). Bạn có thể chờ thêm hoặc huỷ miễn phí.`} />
+  return (
+    <Text variant="bodySm" tone="secondary">
+      Dự kiến tới lúc {formatTime(watch.expectedBy)}
+    </Text>
+  )
+}

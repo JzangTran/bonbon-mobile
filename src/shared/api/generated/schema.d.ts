@@ -644,6 +644,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/group-carts/{id}/deadline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Đặt hoặc bỏ giờ chốt
+         * @description Host đặt giờ chốt (`closesAt`) hoặc bỏ giờ chốt (`null`), chỉ khi giỏ còn mở. Đến giờ giỏ tự chốt, host vẫn mở lại được.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        put: operations["setGroupCartDeadline"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/display-categories/{id}/image": {
         parameters: {
             query?: never;
@@ -2736,6 +2758,210 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/group-carts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Giỏ nhóm của tôi
+         * @description Các giỏ tôi tạo hoặc tham gia, mới nhất trước (tối đa 30).
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        get: operations["listMyGroupCarts"];
+        put?: never;
+        /**
+         * Tạo giỏ nhóm
+         * @description Tạo giỏ cho một quán, người gọi là host. Trả về mã và đường dẫn để mời bạn bè. Giờ chốt không bắt buộc.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["createGroupCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mở lại giỏ nhóm
+         * @description Host mở lại giỏ đã chốt (kể cả chốt tự động). Giờ chốt đã qua bị xoá; đặt giờ mới bằng `PUT .../deadline`.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["reopenGroupCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đặt đơn nhóm
+         * @description Host đặt cả giỏ thành MỘT đơn, kiểm tra như đặt đơn thường trên tổng các món (quán mở, món còn bán, vùng giao, mã giảm giá, đơn tối thiểu, tồn kho) và tính theo tài khoản host. Giỏ được chốt trong lúc đặt và mở lại nếu đặt không được. Cùng `Idempotency-Key` trả đúng đơn đã tạo.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["placeGroupOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chốt giỏ nhóm
+         * @description Host chốt giỏ: không ai sửa món nữa. Các thành viên được báo.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["lockGroupCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rời giỏ nhóm
+         * @description Món của mình bị xoá khỏi giỏ. Host không rời được (hãy huỷ giỏ).
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["leaveGroupCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thêm món vào giỏ nhóm
+         * @description Chỉ khi giỏ còn mở, mỗi người tối đa 20 dòng. Kiểm tra món và lựa chọn như giỏ thường.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["addGroupCartItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/code/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Đổi mã mời
+         * @description Mã cũ hết tác dụng; dùng khi đường dẫn bị lộ. Chỉ khi giỏ còn mở.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["rotateGroupCartCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Huỷ giỏ nhóm
+         * @description Host huỷ giỏ khi chưa đặt; thành viên được báo.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["cancelGroupCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vào giỏ nhóm bằng mã
+         * @description Vào lại giỏ đã tham gia thì trả về giỏ như cũ. Mã sai và giỏ không tồn tại cùng trả 404 để không dò được mã.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        post: operations["joinGroupCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/geo/tour": {
         parameters: {
             query?: never;
@@ -3900,6 +4126,34 @@ export interface paths {
         patch: operations["updateHelpArticle"];
         trace?: never;
     };
+    "/api/group-carts/{id}/items/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Xoá món khỏi giỏ nhóm
+         * @description Thành viên xoá món của mình; host xoá được món của bất kỳ ai.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        delete: operations["removeGroupCartItem"];
+        options?: never;
+        head?: never;
+        /**
+         * Sửa món của mình
+         * @description Đổi số lượng, lựa chọn, ghi chú của dòng do chính mình thêm (`menuItemId` trong body bị bỏ qua).
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        patch: operations["updateGroupCartItem"];
+        trace?: never;
+    };
     "/api/display-categories/{id}": {
         parameters: {
             query?: never;
@@ -4686,6 +4940,28 @@ export interface paths {
          *     **Cần đăng nhập**, quyền `hasAnyAuthority('order:create', 'order:read')`.
          */
         get: operations["getMyOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chia tiền đơn nhóm
+         * @description Mỗi người trong đơn nhóm nợ bao nhiêu: tiền món của họ cộng phần giảm giá và phí giao chia theo tỷ lệ tiền món (đồng lẻ dồn vào phần lớn nhất để cộng lại đúng tổng đơn). Chỉ để tham khảo: người đặt trả cả đơn và đòi lại ngoài ứng dụng. Host và thành viên xem được.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        get: operations["getOrderSplit"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5708,6 +5984,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/group-carts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Xem giỏ nhóm
+         * @description Thành viên, món của từng người với giá hiện tại và tình trạng bán, tiền từng người, tổng so với đơn tối thiểu và mức miễn phí giao. Mã mời chỉ host thấy.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        get: operations["getGroupCart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/geo/route": {
         parameters: {
             query?: never;
@@ -6231,6 +6529,28 @@ export interface paths {
          *     **Cần đăng nhập**, quyền `vendor:write`.
          */
         delete: operations["cancelMyPayoutRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/group-carts/{id}/members/{customerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Mời thành viên ra khỏi giỏ
+         * @description Host xoá một thành viên và món của họ; người đó được báo.
+         *
+         *     **Cần đăng nhập**, quyền `order:create`.
+         */
+        delete: operations["removeGroupCartMember"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6903,6 +7223,135 @@ export interface components {
         /** @description Tất cả thay đổi cùng được áp dụng hoặc cùng bị từ chối. Đặt về giá trị mặc định thì dòng tuỳ chọn bị xoá. */
         UpdateNotificationPreferencesRequest: {
             changes: components["schemas"]["NotificationPreferenceChange"][];
+        };
+        GroupCartDeadlineRequest: {
+            /**
+             * Format: date-time
+             * @description Giờ chốt mới; `null` là bỏ hạn.
+             */
+            closesAt?: string;
+        };
+        /** @description `status`: `OPEN` đang chọn món, `LOCKED` đã chốt, `PLACED` đã đặt (có `orderId`), `CANCELLED`, `EXPIRED`. `code` chỉ người tạo thấy. */
+        GroupCart: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            status?: string;
+            code?: string;
+            shop?: components["schemas"]["GroupCartShop"];
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            hostId?: string;
+            host?: boolean;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            closesAt?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            orderId?: string;
+            members?: components["schemas"]["GroupCartMember"][];
+            items?: components["schemas"]["GroupCartItem"][];
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            itemsTotal?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            minOrderValue?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            freeDeliveryThreshold?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            deliveryFee?: number;
+            /**
+             * Format: int32
+             * @description Từ số người này app nhắc nên đặt trước cho quán kịp; chỉ là gợi ý.
+             */
+            crowdedFrom?: number;
+            /** @description Có dòng món không còn bán: phải xoá trước khi đặt. */
+            hasProblems?: boolean;
+        };
+        /** @description `unitPrice` là giá hiện tại của món kèm lựa chọn; `available` là `false` khi món hoặc lựa chọn không còn bán. */
+        GroupCartItem: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            memberId?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            menuItemId?: string;
+            name?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            unitPrice?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            lineTotal?: number;
+            note?: string;
+            options?: components["schemas"]["OrderLineOption"][];
+            available?: boolean;
+        };
+        GroupCartMember: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            customerId?: string;
+            name?: string;
+            host?: boolean;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            itemsTotal?: number;
+        };
+        GroupCartShop: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            name?: string;
+            open?: boolean;
+        };
+        OrderLineOption: {
+            group?: string;
+            name?: string;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            priceDelta?: number;
         };
         DisplayCategoryAdmin: {
             /**
@@ -7812,6 +8261,20 @@ export interface components {
             contactMasked?: boolean;
             /** @description Chỉ khi đơn đang giao: giờ dự kiến tới, đã trễ chưa, sự cố quán báo gần nhất, và khách có được huỷ không. */
             deliveryWatch?: components["schemas"]["OrderDeliveryWatch"];
+            /** @description Chỉ ở đơn nhóm. */
+            group?: components["schemas"]["OrderGroup"];
+        };
+        /** @description Đơn đặt từ giỏ nhóm. `host` là người đặt và trả tiền; thành viên khác chỉ xem (`readOnly`), không huỷ hay xác nhận được. */
+        OrderGroup: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            cartId?: string;
+            /** Format: int32 */
+            memberCount?: number;
+            host?: boolean;
+            readOnly?: boolean;
         };
         OrderLine: {
             /**
@@ -7839,15 +8302,8 @@ export interface components {
             lineTotal?: number;
             note?: string;
             options?: components["schemas"]["OrderLineOption"][];
-        };
-        OrderLineOption: {
-            group?: string;
-            name?: string;
-            /**
-             * Format: int32
-             * @description Số tiền, số nguyên VND (không có phần thập phân).
-             */
-            priceDelta?: number;
+            /** @description Chỉ ở đơn nhóm: tên ngắn của người đã chọn món này. */
+            orderedBy?: string;
         };
         OrderPayment: {
             /**
@@ -8323,6 +8779,7 @@ export interface components {
              * @description UUID.
              */
             menuItemId?: string;
+            orderedBy?: string;
         };
         LineOption: {
             group?: string;
@@ -8768,6 +9225,53 @@ export interface components {
              */
             articleId?: string;
             title?: string;
+        };
+        CreateGroupCartRequest: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            vendorId: string;
+            /**
+             * Format: date-time
+             * @description Giờ chốt giỏ; bỏ trống là không hạn, người tạo tự chốt.
+             */
+            closesAt?: string;
+        };
+        GroupCartCreated: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            code?: string;
+            /** @description Đường dẫn mời bạn bè vào giỏ. */
+            joinUrl?: string;
+        };
+        /** @description Như đặt đơn thường, trừ phần món (lấy từ giỏ). */
+        PlaceGroupOrderRequest: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            addressId: string;
+            paymentMethod: string;
+            note?: string;
+            voucherCode?: string;
+        };
+        GroupCartItemRequest: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            menuItemId: string;
+            /** Format: int32 */
+            quantity: number;
+            optionIds?: string[];
+            note?: string;
+        };
+        JoinGroupCartRequest: {
+            code: string;
         };
         GeoPoint: {
             /** Format: double */
@@ -10412,6 +10916,42 @@ export interface components {
              */
             handoverDeadline?: string;
         };
+        /** @description Mỗi người trong đơn nhóm nợ bao nhiêu. Chỉ để tham khảo: người đặt trả cả đơn và đòi lại ngoài ứng dụng. */
+        OrderSplit: {
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            grandTotal?: number;
+            shares?: components["schemas"]["OrderSplitShare"][];
+        };
+        /** @description `itemsTotal` là tiền món của người đó; `discount` và `deliveryFee` là phần của họ trong giảm giá và phí giao (chia theo tỷ lệ tiền món); `total` = `itemsTotal` - `discount` + `deliveryFee`. */
+        OrderSplitShare: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            customerId?: string;
+            name?: string;
+            host?: boolean;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            itemsTotal?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            discount?: number;
+            /**
+             * Format: int32
+             * @description Số tiền, số nguyên VND (không có phần thập phân).
+             */
+            deliveryFee?: number;
+            /** Format: int32 */
+            total?: number;
+        };
         /** @description Đường từ quán tới chỗ khách để quán đi giao. */
         OrderDeliveryRoute: {
             /** @description Vị trí quán; vắng mặt khi quán chưa có toạ độ. */
@@ -11854,6 +12394,29 @@ export interface components {
              * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
              */
             updatedAt?: string;
+        };
+        /** @description Một giỏ nhóm trong danh sách của tôi. */
+        GroupCartSummary: {
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            id?: string;
+            status?: string;
+            shopName?: string;
+            host?: boolean;
+            /** Format: int32 */
+            memberCount?: number;
+            /**
+             * Format: date-time
+             * @description Thời điểm ISO 8601 theo UTC; hiển thị theo giờ Việt Nam.
+             */
+            closesAt?: string;
+            /**
+             * Format: uuid
+             * @description UUID.
+             */
+            orderId?: string;
         };
         GeoRoute: {
             /** Format: double */
@@ -15237,6 +15800,84 @@ export interface operations {
             };
             /** @description - `CATEGORY_LOCKED`: Có thay đổi cho nhóm không tắt được. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setGroupCartDeadline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCartDeadlineRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `DEADLINE_IN_PAST`: Giờ chốt không ở tương lai.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`.
+             *     - `NOT_CART_HOST`: Người gọi không phải host.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_OPEN`: Giỏ không còn mở. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -23563,6 +24204,790 @@ export interface operations {
             };
         };
     };
+    listMyGroupCarts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCartSummary"][];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateGroupCartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCartCreated"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `DEADLINE_IN_PAST`: Giờ chốt không ở tương lai.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `VENDOR_NOT_FOUND`: Quán không tồn tại hoặc chưa được duyệt. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CANNOT_ORDER_OWN_SHOP`: Quán là của chính người gọi.
+             *     - `TOO_MANY_OPEN_CARTS`: Đã có 3 giỏ nhóm chưa xong.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reopenGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`.
+             *     - `NOT_CART_HOST`: Người gọi không phải host.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_LOCKED`: Giỏ không ở trạng thái đã chốt. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    placeGroupOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceGroupOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Cùng `Idempotency-Key`: trả đơn đã tạo trước đó. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description Đã tạo đơn. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `BELOW_MIN_ORDER`: Tổng cả nhóm chưa đạt đơn tối thiểu; có `minOrderValue`.
+             *     - `ONLINE_AMOUNT_OUT_OF_RANGE`: Đơn `ONLINE` ngoài khoảng 1.000 ₫ đến 50.000.000 ₫.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_FOUND`: Không có giỏ này hoặc người gọi không phải host. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CART_CLOSED`: Giỏ đã bị huỷ hoặc hết hạn.
+             *     - `CART_EMPTY`: Giỏ chưa có món.
+             *     - `ITEM_UNAVAILABLE`: Có món không còn bán; có `menuItemId`.
+             *     - `INSUFFICIENT_STOCK`: Một món không còn đủ số phần.
+             *     - `SHOP_CLOSED`: Quán đang đóng cửa.
+             *     - `OUT_OF_DELIVERY_RADIUS`: Địa chỉ ngoài vùng giao của quán.
+             *     - `TOO_MANY_OPEN_ORDERS`: Host đang có quá nhiều đơn chưa xong.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lockGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`.
+             *     - `NOT_CART_HOST`: Người gọi không phải host.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_OPEN`: Giỏ không còn mở. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    leaveGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_FOUND`: Không có giỏ này hoặc người gọi không ở trong giỏ. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `HOST_CANNOT_LEAVE`: Người gọi là host.
+             *     - `CART_NOT_OPEN`: Giỏ đã chốt hoặc đã đóng.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addGroupCartItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCartItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `OPTION_COUNT_INVALID`: Số lựa chọn trong một nhóm ngoài min/max.
+             *     - `OPTION_DUPLICATED`: Một lựa chọn bị chọn hai lần.
+             *     - `OPTION_NOT_OFFERED`: Lựa chọn không thuộc món.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_FOUND`: Không có giỏ này hoặc người gọi không ở trong giỏ. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CART_NOT_OPEN`: Giỏ đã chốt hoặc đã đóng.
+             *     - `TOO_MANY_LINES`: Đã đủ 20 dòng món của người này.
+             *     - `ITEM_UNAVAILABLE`: Món không còn bán hoặc không thuộc quán của giỏ; có `menuItemId`.
+             *     - `OPTION_UNAVAILABLE`: Lựa chọn đã hết.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    rotateGroupCartCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`.
+             *     - `NOT_CART_HOST`: Người gọi không phải host.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_OPEN`: Giỏ không còn mở. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`.
+             *     - `NOT_CART_HOST`: Người gọi không phải host.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_CLOSED`: Giỏ đã đặt hoặc đã đóng. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    joinGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinGroupCartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_FOUND`: Mã không đúng. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CART_CLOSED`: Giỏ đã chốt hoặc đã đóng.
+             *     - `CANNOT_ORDER_OWN_SHOP`: Quán là của chính người gọi.
+             *     - `TOO_MANY_JOINED_CARTS`: Đang ở trong 5 giỏ nhóm.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     optimizeTour: {
         parameters: {
             query?: never;
@@ -28005,6 +29430,180 @@ export interface operations {
             };
         };
     };
+    removeGroupCartItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CART_NOT_FOUND`: Không có giỏ này hoặc người gọi không ở trong giỏ.
+             *     - `ITEM_NOT_FOUND`: Không có dòng này, hoặc không phải của người gọi (và người gọi không phải host).
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_OPEN`: Giỏ đã chốt hoặc đã đóng. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateGroupCartItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupCartItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             *     - `OPTION_COUNT_INVALID`: Số lựa chọn trong một nhóm ngoài min/max.
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CART_NOT_FOUND`: Không có giỏ này hoặc người gọi không ở trong giỏ.
+             *     - `ITEM_NOT_FOUND`: Không phải dòng của người gọi.
+             */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `CART_NOT_OPEN`: Giỏ đã chốt hoặc đã đóng.
+             *     - `ITEM_UNAVAILABLE`: Món không còn bán.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     deleteDisplayCategory: {
         parameters: {
             query?: never;
@@ -30605,6 +32204,76 @@ export interface operations {
                 };
             };
             /** @description - `ORDER_NOT_FOUND`: Đơn không tồn tại hoặc không phải của người gọi (không tiết lộ đơn của người khác). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrderSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSplit"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `ORDER_NOT_FOUND`: Đơn không tồn tại, không phải đơn nhóm, hoặc người gọi không ở trong nhóm. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -33685,6 +35354,76 @@ export interface operations {
             };
         };
     };
+    getGroupCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_NOT_FOUND`: Không có giỏ này hoặc người gọi không ở trong giỏ. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     planRoute: {
         parameters: {
             query: {
@@ -35084,6 +36823,89 @@ export interface operations {
                 };
             };
             /** @description - `PAYOUT_NOT_OPEN`: Yêu cầu đã được xử lý hoặc đã huỷ. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeGroupCartMember: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                customerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupCart"];
+                };
+            };
+            /**
+             * @description - `VALIDATION_FAILED`: Dữ liệu gửi lên không hợp lệ; `errors` liệt kê từng trường và lý do.
+             *     - `INVALID_CHARACTER`: Văn bản có ký tự điều khiển hoặc ký tự đảo chiều chữ không được phép (xuống dòng và tab thì được).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `UNAUTHENTICATED`: Thiếu access token, token sai hoặc đã hết hạn. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description - `FORBIDDEN`: Vai trò đang dùng không có quyền `order:create`.
+             *     - `NOT_CART_HOST`: Người gọi không phải host.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `MEMBER_NOT_FOUND`: Không có thành viên này (host không tự xoá mình được). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description - `CART_CLOSED`: Giỏ đã đặt hoặc đã đóng. */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -43,6 +43,8 @@ export default function CustomerLayout() {
       <Stack.Screen name="offer" options={{ title: 'Chi tiết ưu đãi' }} />
       <Stack.Screen name="cart" options={{ title: 'Giỏ hàng' }} />
       <Stack.Screen name="order" options={{ title: 'Đơn hàng' }} />
+      <Stack.Screen name="group-cart" options={{ title: 'Đặt nhóm' }} />
+      <Stack.Screen name="group-join" options={{ title: 'Vào nhóm' }} />
       <Stack.Screen name="report-problem" options={{ title: 'Báo vấn đề' }} />
       <Stack.Screen name="notifications" options={{ title: 'Thông báo' }} />
       <Stack.Screen name="chat" options={{ title: 'Trò chuyện' }} />

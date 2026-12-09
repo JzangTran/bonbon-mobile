@@ -8,7 +8,7 @@ import { radius } from './tokens'
  * An OpenStreetMap map. In a web view so that it also runs in Expo Go, which cannot load a native map library.
  * The page is built once per pin and route; the GPS dot is then moved inside it, so following the phone never reloads the map.
  */
-export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me, meStale, coveredBottom }: OsmMapProps) {
+export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me, meStale, coveredBottom, fitSeq = 0 }: OsmMapProps) {
   const view = useRef<{ injectJavaScript: (script: string) => void } | null>(null)
   const [loaded, setLoaded] = useState(false)
   const html = useMemo(
@@ -20,6 +20,10 @@ export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor,
   useEffect(() => {
     if (loaded) view.current?.injectJavaScript(`window.setMe&&window.setMe(${meLat ?? 'null'},${meLng ?? 'null'},${!!meStale});true;`)
   }, [loaded, meLat, meLng, meStale])
+  // a new request to frame everything (not on the first, the page frames itself when it opens)
+  useEffect(() => {
+    if (loaded && fitSeq > 0) view.current?.injectJavaScript('window.fitAll&&window.fitAll(true);true;')
+  }, [loaded, fitSeq])
 
   return (
     <View style={[styles.frame, { height }]}>

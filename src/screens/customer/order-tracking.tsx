@@ -1,6 +1,6 @@
-import { Check } from 'lucide-react-native'
+import { Check, LocateFixed } from 'lucide-react-native'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useCourierTrack, type OrderDetail, type OrderStatus } from '@/entities/order'
 import { formatTime } from '@/shared/lib/format'
@@ -43,6 +43,9 @@ export function OrderTracking({ order, status, notice, actions, details }: {
   const insets = useSafeAreaInsets()
   const { height } = useWindowDimensions()
   const map = useOrderMap(order.id!, status)
+  // frame the courier with the shop and the drop-off when they first show up (one more step), and whenever the customer asks
+  const [asked, setAsked] = useState(0)
+  const fitSeq = asked + (map.courier ? 1 : 0)
   // the sheet covers the lower part of the map; the pins are framed above it
   const sheetHeight = Math.round(height * SHEET)
   const { now, next } = orderCopy(status, order.delivery?.address)
@@ -68,11 +71,22 @@ export function OrderTracking({ order, status, notice, actions, details }: {
             me={map.courier}
             meStale={!map.fresh}
             coveredBottom={sheetHeight}
+            fitSeq={fitSeq}
           />
         </View>
       ) : (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceMuted }]} />
       )}
+      {map.destination ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Xem toàn bộ đường đi"
+          onPress={() => setAsked((n) => n + 1)}
+          style={[styles.fit, overlayShadow, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
+          <LocateFixed size={20} color={theme.text} strokeWidth={1.5} />
+        </Pressable>
+      ) : null}
 
       <View style={[styles.sheet, overlayShadow, { backgroundColor: theme.surface, height: sheetHeight }]}>
         <View style={[styles.handle, { backgroundColor: theme.border }]} />
@@ -199,6 +213,7 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radius.full, marginTop: spacing.sm },
   sheetBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, gap: spacing.md },
+  fit: { position: 'absolute', top: spacing.md, left: spacing.md, width: 40, height: 40, borderRadius: radius.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   head: { gap: spacing.xs },
   steps: { flexDirection: 'row' },
   step: { flex: 1, alignItems: 'center', gap: 2 },

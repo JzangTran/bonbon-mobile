@@ -2,14 +2,14 @@ import { createElement, useEffect, useMemo, useState, type SyntheticEvent } from
 import { osmMapHtml, type OsmMapProps } from './osm-map-html'
 import { radius } from './tokens'
 
-type MapWindow = Window & { setMe?: (lat: number | null, lng: number | null, stale: boolean) => void }
+type MapWindow = Window & { setMe?: (lat: number | null, lng: number | null, stale: boolean) => void; fitAll?: (animate: boolean) => void }
 
 /**
  * The same map in the browser, where there is no web view. The page is served from a blob URL, not `srcdoc`: in an about:srcdoc
  * frame MapLibre's tile worker never finishes a tile, so the map stays an empty beige box and its `load` (the route line) never
  * fires. As in the app, the page is built once per pin and route and the GPS dot is then moved inside it.
  */
-export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me, meStale, coveredBottom }: OsmMapProps) {
+export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me, meStale, coveredBottom, fitSeq = 0 }: OsmMapProps) {
   // the page that finished loading, and its window, to move the dot in
   const [page, setPage] = useState<{ url: string; win: MapWindow | null } | null>(null)
   const url = useMemo(() => {
@@ -21,6 +21,9 @@ export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor,
   useEffect(() => {
     if (page?.url === url) page.win?.setMe?.(meLat, meLng, !!meStale)
   }, [page, url, meLat, meLng, meStale])
+  useEffect(() => {
+    if (page?.url === url && fitSeq > 0) page.win?.fitAll?.(true)
+  }, [page, url, fitSeq])
 
   return createElement('iframe', {
     title: 'Bản đồ',

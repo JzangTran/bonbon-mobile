@@ -1,11 +1,4 @@
-import {
-  BeVietnamPro_400Regular,
-  BeVietnamPro_500Medium,
-  BeVietnamPro_600SemiBold,
-  BeVietnamPro_700Bold,
-  BeVietnamPro_800ExtraBold,
-  useFonts,
-} from '@expo-google-fonts/be-vietnam-pro'
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -23,13 +16,8 @@ SplashScreen.preventAutoHideAsync()
  * Loads fonts behind the splash screen and mounts the app-wide providers.
  */
 export function AppShell({ children }: { children: ReactNode }) {
-  const [fontsLoaded, fontError] = useFonts({
-    BeVietnamPro_400Regular,
-    BeVietnamPro_500Medium,
-    BeVietnamPro_600SemiBold,
-    BeVietnamPro_700Bold,
-    BeVietnamPro_800ExtraBold,
-  })
+  // Inter, as on the merchant and console web; semibold is the heaviest weight anywhere
+  const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
   const [queryClient] = useState(
     () =>
       new QueryClient({

@@ -20,6 +20,8 @@ export type OsmMapProps = {
   routeColor?: string
   /** Pixels at the bottom covered by something over the map (a sheet): the pins are framed in the part above it. */
   coveredBottom?: number
+  /** Each increase frames the pins, the road and the dot again (the user panned away, or the dot is far from the rest). */
+  fitSeq?: number
 }
 
 /**
@@ -37,10 +39,12 @@ ${coveredBottom ? `map.setPadding({top:0,bottom:${Math.round(coveredBottom)},lef
 map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
 new maplibregl.Marker({color:${JSON.stringify(pinColor)}}).setLngLat([${lng},${lat}]).addTo(map);
 ${from ? `new maplibregl.Marker({color:${JSON.stringify(fromColor ?? '#555555')}}).setLngLat([${from.lng},${from.lat}]).addTo(map);` : ''}
-${frame.length > 1 ? `const frame=${JSON.stringify(frame)};const box=frame.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(frame[0],frame[0]));map.fitBounds(box,{padding:{top:56,left:48,right:48,bottom:${Math.round(coveredBottom) + 48}},maxZoom:17,duration:0});` : ''}
-${line ? `map.on('load',()=>{map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:${JSON.stringify(line)}}}});map.addLayer({id:'route-casing',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':8}});map.addLayer({id:'route',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':${JSON.stringify(routeColor ?? '#2F7BF6')},'line-width':5}});});` : ''}
+const frame=${JSON.stringify(frame)};const framePadding={top:56,left:48,right:48,bottom:48};
 let meMarker=null;
+window.fitAll=function(animate){const pts=meMarker?frame.concat([[meMarker.getLngLat().lng,meMarker.getLngLat().lat]]):frame;if(pts.length<2)return;map.fitBounds(pts.reduce((b,p)=>b.extend(p),new maplibregl.LngLatBounds(pts[0],pts[0])),{padding:framePadding,maxZoom:17,duration:animate?500:0});};
+window.fitAll(false);
+${line ? `map.on('load',()=>{map.addSource('route',{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:${JSON.stringify(line)}}}});map.addLayer({id:'route-casing',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':8}});map.addLayer({id:'route',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':${JSON.stringify(routeColor ?? '#2F7BF6')},'line-width':5}});});` : ''}
 window.setMe=function(la,ln,stale){if(la==null){if(meMarker){meMarker.remove();meMarker=null;}return;}if(!meMarker){const dot=document.createElement('div');dot.className='me';meMarker=new maplibregl.Marker({element:dot}).setLngLat([ln,la]).addTo(map);}else{meMarker.setLngLat([ln,la]);}meMarker.getElement().classList.toggle('stale',!!stale);};
-${me ? `window.setMe(${me.lat},${me.lng},${!!meStale});` : ''}
+${me ? `window.setMe(${me.lat},${me.lng},${!!meStale});window.fitAll(false);` : ''}
 </script></body></html>`
 }

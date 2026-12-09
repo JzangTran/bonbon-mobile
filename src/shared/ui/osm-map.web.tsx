@@ -9,13 +9,13 @@ type MapWindow = Window & { setMe?: (lat: number | null, lng: number | null, sta
  * frame MapLibre's tile worker never finishes a tile, so the map stays an empty beige box and its `load` (the route line) never
  * fires. As in the app, the page is built once per pin and route and the GPS dot is then moved inside it.
  */
-export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me, meStale }: OsmMapProps) {
+export function OsmMap({ lat, lng, pinColor, from, fromColor, route, routeColor, height, me, meStale, coveredBottom }: OsmMapProps) {
   // the page that finished loading, and its window, to move the dot in
   const [page, setPage] = useState<{ url: string; win: MapWindow | null } | null>(null)
   const url = useMemo(() => {
-    const html = osmMapHtml({ lat, lng, pinColor, from, fromColor, route, routeColor, height })
+    const html = osmMapHtml({ lat, lng, pinColor, from, fromColor, route, routeColor, height, coveredBottom })
     return URL.createObjectURL(new Blob([html], { type: 'text/html' }))
-  }, [lat, lng, pinColor, from, fromColor, route, routeColor, height])
+  }, [lat, lng, pinColor, from, fromColor, route, routeColor, height, coveredBottom])
   // a fix that arrives before the page has loaded is sent once it has; no fix any more takes the dot away
   const [meLat, meLng] = [me?.lat ?? null, me?.lng ?? null]
   useEffect(() => {

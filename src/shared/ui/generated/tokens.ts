@@ -95,15 +95,15 @@ const light = {
   "textSecondary": "#424242",
   "textTertiary": "#616161",
   "textDisabled": "#BDBDBD",
-  "accent": "#FF8A00",
-  "accentHover": "#FF9E1F",
-  "accentPressed": "#E67A00",
-  "onAccent": "#6B3A00",
-  "accentSubtle": "#FFF6EA",
-  "onAccentSubtle": "#A85400",
-  "accentBorder": "#FFD49A",
-  "link": "#A85400",
-  "focusRing": "#A85400",
+  "accent": "#242424",
+  "accentHover": "#424242",
+  "accentPressed": "#141414",
+  "onAccent": "#FFFFFF",
+  "accentSubtle": "#F0F0F0",
+  "onAccentSubtle": "#242424",
+  "accentBorder": "#D1D1D1",
+  "link": "#0F6CBD",
+  "focusRing": "#0F6CBD",
   "brand": "#FF8A00",
   "neutralAction": "#242424",
   "onNeutralAction": "#FFFFFF",
@@ -149,15 +149,15 @@ const dark: ColorScheme = {
   "textSecondary": "#D6D6D6",
   "textTertiary": "#ADADAD",
   "textDisabled": "#5C5C5C",
-  "accent": "#FF8A00",
-  "accentHover": "#FF9E1F",
-  "accentPressed": "#E67A00",
-  "onAccent": "#6B3A00",
-  "accentSubtle": "#3A2600",
-  "onAccentSubtle": "#FFB347",
-  "accentBorder": "#A85400",
-  "link": "#FFB347",
-  "focusRing": "#FFB347",
+  "accent": "#FFFFFF",
+  "accentHover": "#E0E0E0",
+  "accentPressed": "#D1D1D1",
+  "onAccent": "#242424",
+  "accentSubtle": "#333333",
+  "onAccentSubtle": "#FFFFFF",
+  "accentBorder": "#616161",
+  "link": "#77B7F7",
+  "focusRing": "#77B7F7",
   "brand": "#FF9E1F",
   "neutralAction": "#FFFFFF",
   "onNeutralAction": "#242424",
@@ -187,13 +187,13 @@ const dark: ColorScheme = {
 
 export const colors = { light: light as ColorScheme, dark }
 
-/** Be Vietnam Pro: load these with @expo-google-fonts/be-vietnam-pro; every weight name resolves to at most semibold. */
+/** Inter: load these with @expo-google-fonts/inter; every weight name resolves to at most semibold. */
 export const fonts = {
-  "regular": "BeVietnamPro_400Regular",
-  "medium": "BeVietnamPro_500Medium",
-  "semibold": "BeVietnamPro_600SemiBold",
-  "bold": "BeVietnamPro_600SemiBold",
-  "extrabold": "BeVietnamPro_600SemiBold"
+  "regular": "Inter_400Regular",
+  "medium": "Inter_500Medium",
+  "semibold": "Inter_600SemiBold",
+  "bold": "Inter_600SemiBold",
+  "extrabold": "Inter_600SemiBold"
 } as const
 
 /** The eight named text styles. Screens use these through <Text variant>, never a raw size. */
@@ -201,49 +201,49 @@ export const type = {
   "display": {
     "fontSize": 40,
     "lineHeight": 52,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "title1": {
     "fontSize": 28,
     "lineHeight": 36,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "title2": {
     "fontSize": 20,
     "lineHeight": 28,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "title3": {
     "fontSize": 16,
     "lineHeight": 22,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "body": {
     "fontSize": 16,
     "lineHeight": 22,
-    "fontFamily": "BeVietnamPro_400Regular",
+    "fontFamily": "Inter_400Regular",
     "letterSpacing": 0.16
   },
   "bodySm": {
     "fontSize": 14,
     "lineHeight": 20,
-    "fontFamily": "BeVietnamPro_400Regular",
+    "fontFamily": "Inter_400Regular",
     "letterSpacing": 0.14
   },
   "label": {
     "fontSize": 14,
     "lineHeight": 20,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_500Medium",
     "letterSpacing": 0.14
   },
   "caption": {
     "fontSize": 12,
     "lineHeight": 16,
-    "fontFamily": "BeVietnamPro_400Regular",
+    "fontFamily": "Inter_400Regular",
     "letterSpacing": 0.12
   }
 } as const

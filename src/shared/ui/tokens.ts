@@ -1,5 +1,5 @@
 /**
- * v6 (owner decision 2026-11-20): Fluent 2 values (grey canvas, white cards lifted by `shadows.card`, Fluent blue signal, orange only for logo, mascot, promo).
+ * v6.2 (owner 2026-12-06, apps 2026-12-09): the same tokens as the merchant and console web: neutral ink for the primary action and the selection, blue links, green/blue/amber/red for status, orange only for the logo, mascot and promo, Inter.
  * bonbon design tokens v5 (owner decision 2026-11-19: direction A "Cam Bếp", 10 px controls, Be Vietnam Pro everywhere), the same
  * values as the web. They come from the bonbon-design repo (design/ in the umbrella), generated into ./generated/tokens.ts. This file
  * only adds the names the screens already use (v4) on top of the v5 roles, so no screen carries a colour, size or radius of its own.
@@ -41,7 +41,7 @@ export const colors: { light: ColorScheme; dark: ColorScheme } = { light: withLe
 
 export { layout, motion, overlayShadow, shadows }
 
-/** Be Vietnam Pro, loaded in app-shell; extrabold is for the wordmark only. */
+/** Inter, loaded in app-shell, as on the web; every weight name resolves to at most semibold. */
 export const fonts = v5fonts
 
 /**

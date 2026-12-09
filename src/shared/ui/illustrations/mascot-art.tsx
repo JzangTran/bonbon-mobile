@@ -10,6 +10,7 @@ const PICTURES = {
   search: { source: require('../../../../assets/mascot/search.webp'), ratio: 0.965 },
   update: { source: require('../../../../assets/mascot/update.webp'), ratio: 1.167 },
   error: { source: require('../../../../assets/mascot/error.webp'), ratio: 0.956 },
+  discover: { source: require('../../../../assets/mascot/discover.webp'), ratio: 1.127 },
 } as const
 
 export type MascotPose = keyof typeof PICTURES

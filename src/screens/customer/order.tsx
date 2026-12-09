@@ -3,11 +3,12 @@ import { OrderNow } from './order-now'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useCart } from '@/entities/cart'
-import { OrderStatusBadge, useCustomerLive, useCustomerOrderAction, useMyOrder, type OrderStatus } from '@/entities/order'
+import { DELIVERY_INCIDENT_REASONS, OrderStatusBadge, useCustomerLive, useCustomerOrderAction, useMyOrder, type DeliveryIncidentReason, type OrderDetail, type OrderStatus } from '@/entities/order'
 import { problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
-import { formatDateTime, formatVnd } from '@/shared/lib/format'
+import { formatDateTime, formatTime, formatVnd } from '@/shared/lib/format'
 import { radius, SkeletonGroup, Skeleton, Button, Card, Notice, Screen, Text, fonts, spacing, useTheme, useFeedback } from '@/shared/ui'
+import { OrderTracking, TRACKED } from './order-tracking'
 import { NoShowAnswerCard } from './no-show-answer'
 import { OrderCaseCard } from './order-case'
 import { PaymentCard, RefundCard } from './order-payment'
@@ -34,7 +35,6 @@ const REORDERABLE: OrderStatus[] = ['DELIVERED', 'REJECTED', 'CANCELLED']
 export default function CustomerOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
-  const theme = useTheme()
   const feedback = useFeedback()
   const cart = useCart()
   const live = useCustomerLive() === 'live'
@@ -51,8 +51,12 @@ export default function CustomerOrderScreen() {
     previous.current = status
   }, [status, feedback])
 
+  const watch = data?.deliveryWatch
   const askCancel = async () => {
-    if (await confirm('Huỷ đơn này?', 'Bạn có thể huỷ miễn phí cho đến khi quán bắt đầu chuẩn bị.', 'Huỷ đơn')) {
+    const why = watch?.customerMayCancel
+      ? 'Đơn giao trễ hoặc gặp sự cố nên bạn được huỷ miễn phí; tiền đã trả trước được hoàn đủ.'
+      : 'Bạn có thể huỷ miễn phí cho đến khi quán bắt đầu chuẩn bị.'
+    if (await confirm('Huỷ đơn này?', why, 'Huỷ đơn')) {
       action.mutate('cancel', { onSuccess: () => feedback.success('Đã huỷ đơn. Nếu bạn đã trả trước, bonbon hoàn tiền và báo bạn khi xong.') })
     }
   }
@@ -88,6 +92,36 @@ export default function CustomerOrderScreen() {
     }
   }
 
+  if (data && status && TRACKED.includes(status)) {
+    const cancellable = CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel)
+    return (
+      <OrderTracking
+        order={data}
+        status={status}
+        notice={status === 'OUT_FOR_DELIVERY' && watch ? <DeliveryWatchNotice watch={watch} /> : null}
+        actions={
+          <>
+            {status === 'OUT_FOR_DELIVERY' ? (
+              <Button title="Đã nhận được món" size="lg" fullWidth loading={action.isPending} onPress={() => action.mutate('received', { onSuccess: () => feedback.success('Đã xác nhận bạn nhận được món. Chúc bạn ngon miệng; bạn có thể đánh giá quán ở trang đơn.') })} />
+            ) : null}
+            <View style={styles.pair}>
+              <View style={styles.flex}>
+                <Button title="Nhắn quán" variant="outline" fullWidth onPress={() => router.push({ pathname: '/customer/chat', params: { vendorId: data.shop?.id ?? '' } })} />
+              </View>
+              {cancellable ? (
+                <View style={styles.flex}>
+                  <Button title={status === 'OUT_FOR_DELIVERY' ? 'Huỷ miễn phí' : 'Huỷ đơn'} variant="outline" fullWidth loading={action.isPending} onPress={() => void askCancel()} />
+                </View>
+              ) : null}
+            </View>
+            {status === 'OUT_FOR_DELIVERY' ? <NoShowAnswerCard orderId={data.id!} /> : null}
+          </>
+        }
+        details={<OrderDetails order={data} />}
+      />
+    )
+  }
+
   return (
     <Screen>
       {order.isError ? <Notice tone="error" message={problemMessage(order.error, 'Không tìm thấy đơn hàng này.')} /> : null}
@@ -104,9 +138,10 @@ export default function CustomerOrderScreen() {
             </View>
           </View>
           <OrderNow status={status} address={data.delivery?.address} payExpiresAt={data.payment?.expiresAt} />
+          {status === 'OUT_FOR_DELIVERY' && watch ? <DeliveryWatchNotice watch={watch} /> : null}
 
-          {CANCELLABLE.includes(status) ? (
-            <Button title={status === 'PENDING_PAYMENT' ? 'Huỷ đơn chưa thanh toán' : 'Huỷ đơn'} variant="outline" size="lg" fullWidth loading={action.isPending} onPress={() => void askCancel()} />
+          {CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel) ? (
+            <Button title={status === 'PENDING_PAYMENT' ? 'Huỷ đơn chưa thanh toán' : status === 'OUT_FOR_DELIVERY' ? 'Huỷ đơn miễn phí' : 'Huỷ đơn'} variant="outline" size="lg" fullWidth loading={action.isPending} onPress={() => void askCancel()} />
           ) : null}
           {status === 'OUT_FOR_DELIVERY' ? (
             <Button title="Đã nhận được món" size="lg" fullWidth loading={action.isPending} onPress={() => action.mutate('received', { onSuccess: () => feedback.success('Đã xác nhận bạn nhận được món. Chúc bạn ngon miệng; bạn có thể đánh giá quán ở trang đơn.') })} />
@@ -123,81 +158,91 @@ export default function CustomerOrderScreen() {
           {status === 'DELIVERED' ? <OrderCaseCard orderId={data.id!} /> : null}
           {status === 'DELIVERED' ? <OrderReviewCard orderId={data.id!} reviewed={!!data.review} /> : null}
 
-          <Card>
-            <Text variant="titleSm">Tiến trình</Text>
-            {(data.timeline ?? []).map((step, index, all) => (
-              <View key={index} style={styles.step}>
-                <View style={[styles.dot, { backgroundColor: index === all.length - 1 ? theme.primary : theme.borderInput }]} />
-                <View style={styles.flex}>
-                  <Text variant="bodySm" style={index === all.length - 1 ? styles.current : undefined}>
-                    {STEP_LABELS[step.to ?? ''] ?? step.to}
-                  </Text>
-                  <Text variant="caption" muted>
-                    {ACTORS[step.by ?? ''] ?? step.by} · {formatDateTime(step.at)}
-                  </Text>
-                  {step.reason ? (
-                    <Text variant="caption" muted>
-                      Lý do: {step.reason}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-            ))}
-          </Card>
-
-          <Card>
-            <Text variant="titleSm">Món đã đặt</Text>
-            {(data.items ?? []).map((line, index) => (
-              <View key={index} style={[styles.line, { borderTopColor: theme.divider }]}>
-                <Text style={styles.money}>{line.quantity}×</Text>
-                <View style={styles.flex}>
-                  <Text>{line.name}</Text>
-                  {(line.options ?? []).length > 0 ? (
-                    <Text variant="bodySm" muted>
-                      {(line.options ?? []).map((o) => o.name).join(', ')}
-                    </Text>
-                  ) : null}
-                  {line.note ? (
-                    <Text variant="bodySm" muted>
-                      Ghi chú: {line.note}
-                    </Text>
-                  ) : null}
-                </View>
-                <Text style={styles.money}>{formatVnd(line.lineTotal)}</Text>
-              </View>
-            ))}
-            <View style={styles.totals}>
-              <Text variant="bodySm" muted>
-                Tiền món {formatVnd(data.totals?.itemsTotal)}{data.totals?.discount ? ` · Giảm ${formatVnd(data.totals.discount)}` : ''} · Phí giao {formatVnd(data.totals?.deliveryFee)}
-              </Text>
-              <Text variant="titleSm" style={styles.money}>
-                Tổng cộng {formatVnd(data.totals?.grandTotal)}
-              </Text>
-              <Text variant="bodySm" muted>
-                {data.paymentMethod === 'COD' ? 'Tiền mặt khi nhận hàng' : 'Chuyển khoản cho bonbon'}
-                {data.paymentStatus === 'PAID' ? ' · đã thanh toán' : ''}
-              </Text>
-            </View>
-          </Card>
-
-          <Card>
-            <Text variant="titleSm">Giao đến</Text>
-            <Text>{data.delivery?.name}</Text>
-            <Text variant="bodySm" muted>
-              {data.delivery?.phone}
-            </Text>
-            <Text variant="bodySm" muted>
-              {data.delivery?.address}
-            </Text>
-            {data.delivery?.note ? (
-              <Text variant="bodySm" muted>
-                Ghi chú: {data.delivery.note}
-              </Text>
-            ) : null}
-          </Card>
+          {data ? <OrderDetails order={data} /> : null}
         </>
       ) : null}
     </Screen>
+  )
+}
+
+/** The rest of an order: who did what and when, the dishes and the money, where it goes. */
+function OrderDetails({ order: data }: { order: OrderDetail }) {
+  const theme = useTheme()
+  return (
+    <>
+    <Card>
+      <Text variant="titleSm">Tiến trình</Text>
+      {(data.timeline ?? []).map((step, index, all) => (
+        <View key={index} style={styles.step}>
+          <View style={[styles.dot, { backgroundColor: index === all.length - 1 ? theme.primary : theme.borderInput }]} />
+          <View style={styles.flex}>
+            <Text variant="bodySm" style={index === all.length - 1 ? styles.current : undefined}>
+              {STEP_LABELS[step.to ?? ''] ?? step.to}
+            </Text>
+            <Text variant="caption" muted>
+              {ACTORS[step.by ?? ''] ?? step.by} · {formatDateTime(step.at)}
+            </Text>
+            {step.reason ? (
+              <Text variant="caption" muted>
+                Lý do: {step.reason}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </Card>
+
+    <Card>
+      <Text variant="titleSm">Món đã đặt</Text>
+      {(data.items ?? []).map((line, index) => (
+        <View key={index} style={[styles.line, { borderTopColor: theme.divider }]}>
+          <Text style={styles.money}>{line.quantity}×</Text>
+          <View style={styles.flex}>
+            <Text>{line.name}</Text>
+            {(line.options ?? []).length > 0 ? (
+              <Text variant="bodySm" muted>
+                {(line.options ?? []).map((o) => o.name).join(', ')}
+              </Text>
+            ) : null}
+            {line.note ? (
+              <Text variant="bodySm" muted>
+                Ghi chú: {line.note}
+              </Text>
+            ) : null}
+          </View>
+          <Text style={styles.money}>{formatVnd(line.lineTotal)}</Text>
+        </View>
+      ))}
+      <View style={styles.totals}>
+        <Text variant="bodySm" muted>
+          Tiền món {formatVnd(data.totals?.itemsTotal)}{data.totals?.discount ? ` · Giảm ${formatVnd(data.totals.discount)}` : ''} · Phí giao {formatVnd(data.totals?.deliveryFee)}
+        </Text>
+        <Text variant="titleSm" style={styles.money}>
+          Tổng cộng {formatVnd(data.totals?.grandTotal)}
+        </Text>
+        <Text variant="bodySm" muted>
+          {data.paymentMethod === 'COD' ? 'Tiền mặt khi nhận hàng' : 'Chuyển khoản cho bonbon'}
+          {data.paymentStatus === 'PAID' ? ' · đã thanh toán' : ''}
+        </Text>
+      </View>
+    </Card>
+
+    <Card>
+      <Text variant="titleSm">Giao đến</Text>
+      <Text>{data.delivery?.name}</Text>
+      <Text variant="bodySm" muted>
+        {data.delivery?.phone}
+      </Text>
+      <Text variant="bodySm" muted>
+        {data.delivery?.address}
+      </Text>
+      {data.delivery?.note ? (
+        <Text variant="bodySm" muted>
+          Ghi chú: {data.delivery.note}
+        </Text>
+      ) : null}
+    </Card>
+    </>
   )
 }
 
@@ -250,5 +295,22 @@ const styles = StyleSheet.create({
   current: { fontFamily: fonts.semibold },
   line: { flexDirection: 'row', gap: spacing.md, borderTopWidth: 1, paddingTop: spacing.sm },
   money: { fontVariant: ['tabular-nums'] },
+  pair: { flexDirection: 'row', gap: spacing.sm },
   totals: { gap: spacing.xs, alignItems: 'flex-end' },
 })
+
+/** On the way: the expected time, and what the shop reported or that the order is late (report-delivery-incident.md). */
+function DeliveryWatchNotice({ watch }: { watch: NonNullable<OrderDetail['deliveryWatch']> }) {
+  const incident = watch.incident
+  const reason = incident?.reason ? DELIVERY_INCIDENT_REASONS[incident.reason as DeliveryIncidentReason] : null
+  if (reason) {
+    const note = incident?.note ? ` Quán nhắn: “${incident.note}”.` : ''
+    return <Notice tone="warning" message={`Quán báo sự cố: ${reason}. Dự kiến tới lúc ${formatTime(watch.expectedBy)}.${note} Bạn có thể chờ hoặc huỷ miễn phí.`} />
+  }
+  if (watch.late) return <Notice tone="warning" message={`Đơn đang trễ so với dự kiến (${formatTime(watch.expectedBy)}). Bạn có thể chờ thêm hoặc huỷ miễn phí.`} />
+  return (
+    <Text variant="bodySm" tone="secondary">
+      Dự kiến tới lúc {formatTime(watch.expectedBy)}
+    </Text>
+  )
+}

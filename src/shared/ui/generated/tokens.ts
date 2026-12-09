@@ -187,13 +187,13 @@ const dark: ColorScheme = {
 
 export const colors = { light: light as ColorScheme, dark }
 
-/** Be Vietnam Pro: load these with @expo-google-fonts/be-vietnam-pro; every weight name resolves to at most semibold. */
+/** Inter: load these with @expo-google-fonts/inter; every weight name resolves to at most semibold. */
 export const fonts = {
-  "regular": "BeVietnamPro_400Regular",
-  "medium": "BeVietnamPro_500Medium",
-  "semibold": "BeVietnamPro_600SemiBold",
-  "bold": "BeVietnamPro_600SemiBold",
-  "extrabold": "BeVietnamPro_600SemiBold"
+  "regular": "Inter_400Regular",
+  "medium": "Inter_500Medium",
+  "semibold": "Inter_600SemiBold",
+  "bold": "Inter_600SemiBold",
+  "extrabold": "Inter_600SemiBold"
 } as const
 
 /** The eight named text styles. Screens use these through <Text variant>, never a raw size. */
@@ -201,49 +201,49 @@ export const type = {
   "display": {
     "fontSize": 40,
     "lineHeight": 52,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "title1": {
     "fontSize": 28,
     "lineHeight": 36,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "title2": {
     "fontSize": 20,
     "lineHeight": 28,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "title3": {
     "fontSize": 16,
     "lineHeight": 22,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0
   },
   "body": {
     "fontSize": 16,
     "lineHeight": 22,
-    "fontFamily": "BeVietnamPro_400Regular",
+    "fontFamily": "Inter_400Regular",
     "letterSpacing": 0.16
   },
   "bodySm": {
     "fontSize": 14,
     "lineHeight": 20,
-    "fontFamily": "BeVietnamPro_400Regular",
+    "fontFamily": "Inter_400Regular",
     "letterSpacing": 0.14
   },
   "label": {
     "fontSize": 14,
     "lineHeight": 20,
-    "fontFamily": "BeVietnamPro_600SemiBold",
+    "fontFamily": "Inter_600SemiBold",
     "letterSpacing": 0.14
   },
   "caption": {
     "fontSize": 12,
     "lineHeight": 16,
-    "fontFamily": "BeVietnamPro_400Regular",
+    "fontFamily": "Inter_400Regular",
     "letterSpacing": 0.12
   }
 } as const

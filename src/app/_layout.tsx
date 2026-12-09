@@ -5,6 +5,8 @@ import { AppShell } from '@/app-shell'
 import { useSession } from '@/entities/session'
 import { takeAfterSignIn } from '@/features/after-sign-in'
 import { registerForPush, useNotificationTaps } from '@/features/push'
+// defines the background location task at start-up, as the task manager requires
+import '@/features/share-courier-location'
 
 export default function RootLayout() {
   return (

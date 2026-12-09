@@ -15,7 +15,7 @@ type Asking = 'reject' | 'cancel' | null
 /**
  * The actions an order allows right now (confirm-order.md, update-order-status.md): the big "Nhận đơn" or a
  * reject with a reason for a new order, one full-width next-step button after that, cancel with a reason until it
- * leaves the kitchen.
+ * is delivered (on the way it counts against the shop).
  */
 export function OrderActions({ id, status }: { id: string; status: OrderStatus }) {
   const action = useOrderAction(id)
@@ -54,7 +54,7 @@ export function OrderActions({ id, status }: { id: string; status: OrderStatus }
             loading={action.isPending}
             onPress={() => action.mutate({ kind: 'advance', to: next.to })}
           />
-          {status === 'CONFIRMED' || status === 'PREPARING' ? (
+          {status === 'CONFIRMED' || status === 'PREPARING' || status === 'OUT_FOR_DELIVERY' ? (
             <Button title="Huỷ đơn" variant="outline" fullWidth disabled={action.isPending} onPress={() => setAsking('cancel')} />
           ) : null}
         </>

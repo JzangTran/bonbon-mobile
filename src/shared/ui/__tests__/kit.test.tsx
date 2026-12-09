@@ -14,10 +14,9 @@ import { ToastProvider, useSnackbar } from '../toast'
 const light = colors.light
 
 describe('tokens', () => {
-  it('the v4 names point at the roles (neutral ink action, as on the web)', async () => {
+  it('the v4 names point at the roles (brand orange signal)', async () => {
     expect(light.primary).toBe(light.accent)
-    expect(light.accent).toBe('#242424')
-    expect(light.brand).toBe('#FF8A00')
+    expect(light.accent).toBe('#FF8A00')
     expect(light.textMuted).toBe(light.textSecondary)
     expect(light.borderInput).toBe(light.borderStrong)
   })

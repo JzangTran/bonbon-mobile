@@ -80,7 +80,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: T
           const focused = state.index === index
           const title = typeof options.title === 'string' ? options.title : route.name
           const label = options.tabBarAccessibilityLabel ?? title
-          const color = focused ? theme.text : theme.textTertiary
+          const color = focused ? theme.link : theme.textTertiary
           const badge = options.tabBarBadge
           const onPress = () => {
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
@@ -130,8 +130,6 @@ function TabItem({ label, title, focused, color, badge, icon, onPress, onLongPre
       onLongPress={onLongPress}
       style={({ pressed }) => [styles.item, pressed && !focused && styles.pressed]}
     >
-      {/* the brand orange marks only the tab you are on, as the active mark in the web sidebar */}
-      {focused ? <View style={[styles.mark, { backgroundColor: theme.brand }]} /> : null}
       <Animated.View style={wiggle}>
         {icon}
         {badge !== undefined && badge !== '' ? (
@@ -155,8 +153,7 @@ const styles = StyleSheet.create({
   bar: { height: BAR_HEIGHT, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
   item: { flex: 1, height: BAR_HEIGHT - 8, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 10, lineHeight: 12, letterSpacing: 0.1 },
-  labelOn: { fontFamily: fonts.medium },
-  mark: { position: 'absolute', top: 0, width: 20, height: 3, borderRadius: 2 },
+  labelOn: { fontFamily: fonts.semibold },
   pressed: { opacity: 0.7 },
   badge: { position: 'absolute', top: -6, right: -12, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: fonts.semibold, fontSize: 11, lineHeight: 14 },

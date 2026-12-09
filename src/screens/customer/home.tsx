@@ -151,6 +151,8 @@ export default function CustomerHomeScreen() {
 
   const header = (
     <View>
+      {/* orange above the header, so the bounce at the top of the list shows orange, never a white gap */}
+      <View pointerEvents="none" style={[styles.overscroll, { backgroundColor: theme.primary }]} />
       <HomeHeader {...headerActions} dealMaxPercent={dealMax} onDeals={() => router.push('/customer/deals')} />
       <CategoryStrip
         selected={filters.cuisines}
@@ -337,6 +339,7 @@ const styles = StyleSheet.create({
   backToTopText: { fontFamily: fonts.semibold },
   compact: { position: 'absolute', top: 0, left: 0, right: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   compactHeader: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  overscroll: { position: 'absolute', left: 0, right: 0, top: -1000, height: 1000 },
   inset: { marginHorizontal: spacing.lg, marginBottom: spacing.xxl },
   separator: { height: 8 },
   bottom: { height: 120 },

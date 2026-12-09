@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router'
-import { ReceiptText, UtensilsCrossed } from 'lucide-react-native'
+import { ReceiptText, UtensilsCrossed, Users } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { STATUS_LABEL, useMyGroupCarts } from '@/entities/group-cart'
 import { ACTIVE_STATUSES, OrderStatusBadge, PAST_STATUSES, useCustomerLive, useMyOrders, type OrderStatus, type OrderSummary } from '@/entities/order'
 import { problemMessage } from '@/shared/api'
 import { formatAgo, formatDateTime, formatVnd } from '@/shared/lib/format'
@@ -20,6 +21,8 @@ export default function CustomerOrdersScreen() {
   const live = useCustomerLive() === 'live'
   const [page, setPage] = useState(0)
   const active = useMyOrders(ACTIVE_STATUSES, live)
+  const groups = useMyGroupCarts()
+  const openGroups = (groups.data ?? []).filter((g) => g.status === 'OPEN' || g.status === 'LOCKED')
   const past = useMyOrders(PAST_STATUSES, live, page)
   const total = past.data?.total ?? 0
   const activeItems = active.data?.items ?? []
@@ -32,6 +35,12 @@ export default function CustomerOrdersScreen() {
         <Text variant="headline" style={[styles.flex, styles.bold]} accessibilityRole="header">
           Hoạt động
         </Text>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/customer/group-join')} style={[styles.headPill, { backgroundColor: theme.primarySubtle }]}>
+          <Users size={16} color={theme.onPrimarySubtle} />
+          <Text variant="bodySm" color={theme.onPrimarySubtle} style={styles.semi}>
+            Vào nhóm
+          </Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push('/customer/payment-history')}
@@ -47,6 +56,27 @@ export default function CustomerOrdersScreen() {
       {active.isError || past.isError ? <Notice tone="error" message={problemMessage(active.error ?? past.error)} /> : null}
       {active.isLoading || past.isLoading ? <CardListSkeleton badge /> : null}
       {nothing ? <EmptyState mascot="empty-orders" title="Chưa có đơn nào" hint="Chọn quán trong khu và đặt món đầu tiên của bạn." /> : null}
+
+      {openGroups.length > 0 ? (
+        <View style={styles.section}>
+          <Text variant="title" style={styles.bold} accessibilityRole="header">
+            Giỏ nhóm
+          </Text>
+          {openGroups.map((g) => (
+            <Pressable
+              key={g.id}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/customer/group-cart', params: { id: g.id } })}
+              style={[styles.groupRow, { borderColor: theme.border, backgroundColor: theme.surface }]}
+            >
+              <Text style={[styles.flex, styles.semi]}>{g.shopName}</Text>
+              <Text variant="bodySm" muted>
+                {STATUS_LABEL[g.status ?? ''] ?? g.status} · {g.memberCount} người{g.host ? ' · bạn tạo' : ''}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       {activeItems.length > 0 ? (
         <View style={styles.section}>
@@ -159,6 +189,7 @@ function PastRow({ order }: { order: OrderSummary }) {
 }
 
 const styles = StyleSheet.create({
+  groupRow: { padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, gap: 2, minHeight: touchTarget.min },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   headPill: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.control },
   section: { gap: spacing.sm },

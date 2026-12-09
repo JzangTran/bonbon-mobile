@@ -3,6 +3,7 @@ import { OrderNow } from './order-now'
 import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useCart } from '@/entities/cart'
+import { useOrderSplit } from '@/entities/group-cart'
 import { DELIVERY_INCIDENT_REASONS, OrderStatusBadge, useCustomerLive, useCustomerOrderAction, useMyOrder, type DeliveryIncidentReason, type OrderDetail, type OrderStatus } from '@/entities/order'
 import { problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
@@ -52,6 +53,8 @@ export default function CustomerOrderScreen() {
   }, [status, feedback])
 
   const watch = data?.deliveryWatch
+  // a member of a group order reads it; only the host who placed it can act on it
+  const readOnly = !!data?.group?.readOnly
   const askCancel = async () => {
     const why = watch?.customerMayCancel
       ? 'Đơn giao trễ hoặc gặp sự cố nên bạn được huỷ miễn phí; tiền đã trả trước được hoàn đủ.'
@@ -93,7 +96,7 @@ export default function CustomerOrderScreen() {
   }
 
   if (data && status && TRACKED.includes(status)) {
-    const cancellable = CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel)
+    const cancellable = !readOnly && (CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel))
     return (
       <OrderTracking
         order={data}
@@ -101,7 +104,7 @@ export default function CustomerOrderScreen() {
         notice={status === 'OUT_FOR_DELIVERY' && watch ? <DeliveryWatchNotice watch={watch} /> : null}
         actions={
           <>
-            {status === 'OUT_FOR_DELIVERY' ? (
+            {status === 'OUT_FOR_DELIVERY' && !readOnly ? (
               <Button title="Đã nhận được món" size="lg" fullWidth loading={action.isPending} onPress={() => action.mutate('received', { onSuccess: () => feedback.success('Đã xác nhận bạn nhận được món. Chúc bạn ngon miệng; bạn có thể đánh giá quán ở trang đơn.') })} />
             ) : null}
             <View style={styles.pair}>
@@ -114,7 +117,7 @@ export default function CustomerOrderScreen() {
                 </View>
               ) : null}
             </View>
-            {status === 'OUT_FOR_DELIVERY' ? <NoShowAnswerCard orderId={data.id!} /> : null}
+            {status === 'OUT_FOR_DELIVERY' && !readOnly ? <NoShowAnswerCard orderId={data.id!} /> : null}
           </>
         }
         details={<OrderDetails order={data} />}
@@ -140,10 +143,10 @@ export default function CustomerOrderScreen() {
           <OrderNow status={status} address={data.delivery?.address} payExpiresAt={data.payment?.expiresAt} />
           {status === 'OUT_FOR_DELIVERY' && watch ? <DeliveryWatchNotice watch={watch} /> : null}
 
-          {CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel) ? (
+          {!readOnly && (CANCELLABLE.includes(status) || (status === 'OUT_FOR_DELIVERY' && watch?.customerMayCancel)) ? (
             <Button title={status === 'PENDING_PAYMENT' ? 'Huỷ đơn chưa thanh toán' : status === 'OUT_FOR_DELIVERY' ? 'Huỷ đơn miễn phí' : 'Huỷ đơn'} variant="outline" size="lg" fullWidth loading={action.isPending} onPress={() => void askCancel()} />
           ) : null}
-          {status === 'OUT_FOR_DELIVERY' ? (
+          {status === 'OUT_FOR_DELIVERY' && !readOnly ? (
             <Button title="Đã nhận được món" size="lg" fullWidth loading={action.isPending} onPress={() => action.mutate('received', { onSuccess: () => feedback.success('Đã xác nhận bạn nhận được món. Chúc bạn ngon miệng; bạn có thể đánh giá quán ở trang đơn.') })} />
           ) : null}
           {REORDERABLE.includes(status) ? (
@@ -151,12 +154,12 @@ export default function CustomerOrderScreen() {
           ) : null}
           <Notice tone="error" message={notice} />
 
-          {status === 'OUT_FOR_DELIVERY' || status === 'DELIVERED' || status === 'NOT_DELIVERED' || status === 'CANCELLED' ? <NoShowAnswerCard orderId={data.id!} /> : null}
-          {status === 'PENDING_PAYMENT' ? <PaymentCard orderId={data.id!} payment={data.payment} /> : null}
+          {!readOnly && (status === 'OUT_FOR_DELIVERY' || status === 'DELIVERED' || status === 'NOT_DELIVERED' || status === 'CANCELLED') ? <NoShowAnswerCard orderId={data.id!} /> : null}
+          {status === 'PENDING_PAYMENT' && !readOnly ? <PaymentCard orderId={data.id!} payment={data.payment} /> : null}
           {data.refund ? <RefundCard orderId={data.id!} refund={data.refund} /> : null}
 
-          {status === 'DELIVERED' ? <OrderCaseCard orderId={data.id!} /> : null}
-          {status === 'DELIVERED' ? <OrderReviewCard orderId={data.id!} reviewed={!!data.review} /> : null}
+          {status === 'DELIVERED' && !readOnly ? <OrderCaseCard orderId={data.id!} /> : null}
+          {status === 'DELIVERED' && !readOnly ? <OrderReviewCard orderId={data.id!} reviewed={!!data.review} /> : null}
 
           {data ? <OrderDetails order={data} /> : null}
         </>
@@ -199,6 +202,11 @@ function OrderDetails({ order: data }: { order: OrderDetail }) {
           <Text style={styles.money}>{line.quantity}×</Text>
           <View style={styles.flex}>
             <Text>{line.name}</Text>
+            {line.orderedBy ? (
+              <Text variant="bodySm" muted>
+                {line.orderedBy} chọn
+              </Text>
+            ) : null}
             {(line.options ?? []).length > 0 ? (
               <Text variant="bodySm" muted>
                 {(line.options ?? []).map((o) => o.name).join(', ')}
@@ -227,6 +235,8 @@ function OrderDetails({ order: data }: { order: OrderDetail }) {
       </View>
     </Card>
 
+    {data.group ? <SplitCard orderId={data.id!} host={!!data.group.host} /> : null}
+
     <Card>
       <Text variant="titleSm">Giao đến</Text>
       <Text>{data.delivery?.name}</Text>
@@ -243,6 +253,36 @@ function OrderDetails({ order: data }: { order: OrderDetail }) {
       ) : null}
     </Card>
     </>
+  )
+}
+
+/** Who owes what in a group order: information only, the host paid the whole order and asks the others for their share. */
+function SplitCard({ orderId, host }: { orderId: string; host: boolean }) {
+  const split = useOrderSplit(orderId, true)
+  const shares = split.data?.shares ?? []
+  if (shares.length === 0) return null
+  return (
+    <Card>
+      <Text variant="titleSm">Phần của từng người</Text>
+      {shares.map((share) => (
+        <View key={share.customerId} style={styles.shareRow}>
+          <View style={styles.flex}>
+            <Text>
+              {share.name}
+              {share.host ? ' · người đặt' : ''}
+            </Text>
+            <Text variant="caption" muted>
+              Món {formatVnd(share.itemsTotal)}
+              {share.discount ? ` · giảm ${formatVnd(share.discount)}` : ''} · phí giao {formatVnd(share.deliveryFee)}
+            </Text>
+          </View>
+          <Text style={styles.money}>{formatVnd(share.total)}</Text>
+        </View>
+      ))}
+      <Text variant="caption" muted>
+        {host ? 'Bạn đã trả cả đơn; hãy gửi phần này cho từng người.' : 'Người đặt trả cả đơn; bạn trả phần của mình cho họ.'}
+      </Text>
+    </Card>
   )
 }
 
@@ -297,6 +337,7 @@ const styles = StyleSheet.create({
   money: { fontVariant: ['tabular-nums'] },
   pair: { flexDirection: 'row', gap: spacing.sm },
   totals: { gap: spacing.xs, alignItems: 'flex-end' },
+  shareRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 })
 
 /** On the way: the expected time, and what the shop reported or that the order is late (report-delivery-incident.md). */

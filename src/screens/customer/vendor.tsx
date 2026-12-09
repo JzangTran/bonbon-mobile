@@ -2,12 +2,13 @@ import { Image } from 'expo-image'
 import { ReportSheet, type ReportTarget } from '@/features/report-content'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { ChevronLeft, ChevronRight, BadgePercent, Heart, Motorbike, Plus, Star, Store } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, BadgePercent, Heart, Motorbike, Plus, Star, Store, Users } from 'lucide-react-native'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDeliveryPoint } from '@/entities/address'
 import { useCart, type CartShop } from '@/entities/cart'
+import { useCreateGroupCart } from '@/entities/group-cart'
 import { ratingCountLabel, useFavoriteShops, useFavoriteToggle } from '@/entities/feed'
 import { useSession } from '@/entities/session'
 import { deliveryText, formatDistance, useShopMenu, useShopVouchers, voucherCondition, voucherTitle, type ShopDish, type ShopVoucher } from '@/entities/vendor'
@@ -67,6 +68,14 @@ export default function VendorScreen() {
   const cart = useCart()
   const feedback = useFeedback()
   const favorite = (favorites.data ?? []).some((c) => c.shop.id === id)
+  const createGroup = useCreateGroupCart()
+  const startGroup = () => {
+    if (!session) {
+      router.push('/login')
+      return
+    }
+    createGroup.mutate({ vendorId: id }, { onSuccess: (created) => router.push({ pathname: '/customer/group-cart', params: { id: created.id } }) })
+  }
   const cartShop: CartShop | null = shop
     ? {
         id: shop.id!,
@@ -129,6 +138,11 @@ export default function VendorScreen() {
             <Glass label={favorite ? 'Bỏ khỏi mục yêu thích' : 'Thêm vào mục yêu thích'} onPress={onHeart}>
               <Heart size={20} color={WHITE} fill={favorite ? WHITE : 'transparent'} />
             </Glass>
+            {orderable ? (
+              <Glass label="Đặt nhóm cùng bạn bè" onPress={startGroup}>
+                <Users size={20} color={WHITE} />
+              </Glass>
+            ) : null}
             <Pressable accessibilityRole="button" accessibilityLabel="Thông tin giao hàng" onPress={() => setInfoOpen(true)} style={styles.delivery}>
               <Motorbike size={18} color={WHITE} />
               <Text variant="bodySm" color={WHITE} style={styles.deliveryText}>

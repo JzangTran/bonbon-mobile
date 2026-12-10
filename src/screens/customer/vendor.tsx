@@ -2,16 +2,17 @@ import { Image } from 'expo-image'
 import { ReportSheet, type ReportTarget } from '@/features/report-content'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { ChevronLeft, ChevronRight, BadgePercent, Heart, Motorbike, Plus, Star, Store, Users } from 'lucide-react-native'
+import { ArrowRight, BadgePercent, ChevronLeft, ChevronRight, Heart, Motorbike, Plus, Star, Store, Users } from 'lucide-react-native'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDeliveryPoint } from '@/entities/address'
 import { useCart, type CartShop } from '@/entities/cart'
+import { RatingsSheet, Stars, useShopReviews } from '@/entities/review'
 import { useCreateGroupCart } from '@/entities/group-cart'
 import { ratingCountLabel, useFavoriteShops, useFavoriteToggle } from '@/entities/feed'
 import { useSession } from '@/entities/session'
-import { deliveryText, formatDistance, useShopMenu, useShopVouchers, voucherCondition, voucherTitle, type ShopDish, type ShopVoucher } from '@/entities/vendor'
+import { DealChip, deliveryText, formatDistance, useShopMenu, useShopVouchers, type ShopDish } from '@/entities/vendor'
 import { problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
 import { formatVnd } from '@/shared/lib/format'
@@ -22,7 +23,7 @@ import { CartBar } from '@/widgets/cart-bar'
 import { track, type ActivitySurface } from '@/shared/lib/activity'
 import { DishSheet } from './dish-sheet'
 
-const COVER_HEIGHT = 210
+const COVER_HEIGHT = 160
 const VOUCHERS_SHOWN = 4
 const GLASS = 'rgba(0,0,0,0.42)'
 const SURFACES: readonly ActivitySurface[] = ['HOME', 'SEARCH', 'CATEGORY', 'SHOP', 'FAVORITES', 'ORDERS', 'ASSISTANT', 'NOTIFICATION', 'LINK', 'CART', 'OTHER']
@@ -59,6 +60,8 @@ export default function VendorScreen() {
     setDish(item)
   }
   const [infoOpen, setInfoOpen] = useState(false)
+  const [ratingsOpen, setRatingsOpen] = useState(false)
+  const ratings = useShopReviews(id)
   const shop = menu.data?.shop
   /** Each dish's place in the whole menu, top to bottom across sections. */
   const dishOrder = useMemo(() => new Map((menu.data?.sections ?? []).flatMap((s) => s.items ?? []).map((item, i) => [item.id ?? '', i])), [menu.data])
@@ -66,6 +69,8 @@ export default function VendorScreen() {
   const outOfRange = shop?.distanceKm != null && shop.deliveryRadiusKm != null && shop.distanceKm > Number(shop.deliveryRadiusKm)
   const orderable = Boolean(shop?.open) && !outOfRange
   const cart = useCart()
+  // the dish's latest line in this shop's cart, which the sheet opens on (owner 2026-12-11)
+  const editing = dish && cart.shop?.id === id ? (cart.lines.filter((l) => l.menuItemId === dish.id).at(-1) ?? null) : null
   const feedback = useFeedback()
   const favorite = (favorites.data ?? []).some((c) => c.shop.id === id)
   const createGroup = useCreateGroupCart()
@@ -94,7 +99,12 @@ export default function VendorScreen() {
       if (!ok) return
       cart.replaceWith(cartShop, line)
     }
-    feedback.success('Đã thêm vào giỏ. Mở giỏ ở cuối màn hình để xem tổng tiền và đặt món.')
+    // no message: the cart strip rising along the bottom already says it (owner 2026-12-10)
+    setDish(null)
+  }
+
+  const saveLine = (line: Parameters<typeof cart.add>[1]) => {
+    if (editing) cart.replaceLine(editing.key, line)
     setDish(null)
   }
 
@@ -131,7 +141,7 @@ export default function VendorScreen() {
           {cover ? <Image source={cover} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
           <View style={[StyleSheet.absoluteFill, styles.dim]} />
           <View style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
-            <Glass label="Quay lại" onPress={() => router.back()}>
+            <Glass label="Quay lại" onPress={() => (router.canGoBack() ? router.back() : router.replace('/customer'))}>
               <ChevronLeft size={22} color={WHITE} />
             </Glass>
             <View style={styles.flex} />
@@ -167,9 +177,9 @@ export default function VendorScreen() {
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Xem đánh giá của quán"
+                accessibilityLabel="Xem chi tiết và đánh giá của quán"
                 hitSlop={8}
-                onPress={() => router.push({ pathname: '/customer/reviews', params: { vendorId: shop.id } })}
+                onPress={() => router.push({ pathname: '/customer/shop-detail', params: { id: shop.id! } })}
                 style={styles.rating}
               >
                 <Star size={14} color="#F5A524" fill="#F5A524" />
@@ -205,16 +215,16 @@ export default function VendorScreen() {
         {offers.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.vouchers}>
             {offers.slice(0, VOUCHERS_SHOWN).map((v) => (
-              <VoucherCard key={v.id} voucher={v} onPress={() => router.push({ pathname: '/customer/offer', params: { vendorId: id, id: v.id } })} />
+              <DealChip key={v.id} deal={v} onPress={() => router.push({ pathname: '/customer/offer', params: { vendorId: id, id: v.id } })} />
             ))}
             {offers.length > VOUCHERS_SHOWN ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Xem tất cả ${offers.length} ưu đãi`}
                 onPress={() => router.push({ pathname: '/customer/offers', params: { vendorId: id } })}
-                style={[styles.more, { backgroundColor: theme.primarySubtle }]}
+                style={[styles.more, { backgroundColor: theme.surface, borderColor: theme.border }]}
               >
-                <ChevronRight size={22} color={theme.link} />
+                <ChevronRight size={20} color={theme.textSecondary} />
               </Pressable>
             ) : null}
           </ScrollView>
@@ -230,13 +240,14 @@ export default function VendorScreen() {
             <Text variant="titleSm">{section.name}</Text>
             {(section.items ?? []).map((item) => {
               const position = dishOrder.get(item.id ?? '') ?? 0
-              return <DishRow key={item.id} item={item} canAdd={orderable} onOpen={() => openDish(item, position)} onAdd={() => quickAdd(item, position)} />
+              return <DishRow key={item.id} item={item} inCart={cart.shop?.id === id ? cart.lines.filter((l) => l.menuItemId === item.id).reduce((n, l) => n + l.quantity, 0) : 0} canAdd={orderable} onOpen={() => openDish(item, position)} onAdd={() => quickAdd(item, position)} />
             })}
           </View>
         ))}
+        {shop ? <PeopleSay vendorId={id} onAll={() => setRatingsOpen(true)} /> : null}
       </ScrollView>
 
-      <DishSheet dish={dish} shop={cartShop} canOrder={orderable && !dish?.soldOut} onAdd={addToCart} onClose={() => setDish(null)} />
+      <DishSheet dish={dish} shop={cartShop} canOrder={orderable && !dish?.soldOut} onAdd={editing ? saveLine : addToCart} onClose={() => setDish(null)} editing={editing} />
       <Sheet visible={infoOpen} onClose={() => setInfoOpen(false)} title="Giao hàng">
         {shop ? (
           <>
@@ -267,9 +278,65 @@ export default function VendorScreen() {
         ) : null}
       </Sheet>
       <ReportSheet target={reporting} onClose={() => setReporting(null)} />
-      <CartBar />
+      <RatingsSheet
+        visible={ratingsOpen}
+        onClose={() => setRatingsOpen(false)}
+        average={ratings.data?.pages[0]?.ratingAverage}
+        count={ratings.data?.pages[0]?.ratingCount ?? 0}
+        breakdown={ratings.data?.pages[0]?.ratingBreakdown}
+      />
+      <CartBar docked />
     </View>
     </FeedbackRegion>
+  )
+}
+
+/** A light grey under the cards of the reviews part (owner 2026-12-11). */
+const PEOPLE_BACKGROUND = '#F5F5F5'
+const PEOPLE_SHOWN = 3
+
+/**
+ * "Mọi người nhận xét" at the foot of the menu (owner 2026-12-11): on light grey, the title with a white round arrow that opens
+ * the ratings, then the three latest reviews side by side, each its words, then its stars, a grey dot and the writer's name.
+ */
+function PeopleSay({ vendorId, onAll }: { vendorId: string; onAll: () => void }) {
+  const theme = useTheme()
+  const reviews = useShopReviews(vendorId)
+  const latest = (reviews.data?.pages[0]?.items ?? []).filter((r) => r.comment).slice(0, PEOPLE_SHOWN)
+  if (!reviews.data) return null
+  return (
+    <View style={[styles.people, { backgroundColor: PEOPLE_BACKGROUND }]}>
+      <View style={styles.peopleHead}>
+        <Text variant="titleSm" style={styles.flex} accessibilityRole="header">
+          Mọi người nhận xét
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Xem đánh giá và nhận xét" hitSlop={6} onPress={onAll} style={[styles.peopleMore, { backgroundColor: theme.surface }]}>
+          <ArrowRight size={18} color={theme.text} />
+        </Pressable>
+      </View>
+      {latest.length === 0 ? (
+        <Text variant="bodySm" muted style={styles.peopleEmpty}>
+          Chưa có nhận xét nào.
+        </Text>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.peopleRow}>
+          {latest.map((r) => (
+            <View key={r.id} style={[styles.peopleCard, { backgroundColor: theme.surface }]}>
+              <Text variant="bodySm" numberOfLines={3} style={styles.flex}>
+                {r.comment}
+              </Text>
+              <View style={styles.peopleBy}>
+                <Stars value={r.rating ?? 0} size={12} />
+                <View style={[styles.dot, { backgroundColor: theme.textDisabled }]} />
+                <Text color={theme.textTertiary} numberOfLines={1} style={styles.peopleName}>
+                  {r.reviewerName}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+    </View>
   )
 }
 
@@ -281,21 +348,7 @@ function Glass({ label, onPress, children }: { label: string; onPress: () => voi
   )
 }
 
-function VoucherCard({ voucher, onPress }: { voucher: ShopVoucher; onPress: () => void }) {
-  const theme = useTheme()
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.voucher, { borderColor: theme.primary, backgroundColor: theme.primarySubtle }]}>
-      <Text variant="bodySm" color={theme.link} numberOfLines={1} style={styles.voucherTitle}>
-        {voucherTitle(voucher)}
-      </Text>
-      <Text variant="caption" muted numberOfLines={1}>
-        {voucherCondition(voucher)}
-      </Text>
-    </Pressable>
-  )
-}
-
-function DishRow({ item, canAdd, onOpen, onAdd }: { item: ShopDish; canAdd: boolean; onOpen: () => void; onAdd: () => void }) {
+function DishRow({ item, inCart, canAdd, onOpen, onAdd }: { item: ShopDish; inCart: number; canAdd: boolean; onOpen: () => void; onAdd: () => void }) {
   const theme = useTheme()
   const soldOut = Boolean(item.soldOut)
   const photo = item.photoUrl ? { uri: item.photoUrl } : mockPhoto(item.id ?? '', item.name ?? '')
@@ -329,8 +382,15 @@ function DishRow({ item, canAdd, onOpen, onAdd }: { item: ShopDish; canAdd: bool
         </View>
       </Pressable>
       {canAdd && !soldOut ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Thêm ${item.name} vào giỏ`} hitSlop={8} onPress={onAdd} style={[styles.plus, { backgroundColor: theme.primary }]}>
-          <Plus size={18} color={WHITE} strokeWidth={2.5} />
+        <Pressable accessibilityRole="button" accessibilityLabel={inCart > 0 ? `${item.name}, đang có ${inCart} trong giỏ, mở món` : `Thêm ${item.name} vào giỏ`} hitSlop={8} onPress={inCart > 0 ? onOpen : onAdd} style={[styles.plus, { backgroundColor: theme.surface }, inCart > 0 ? [styles.counted, { borderColor: theme.border }] : undefined]}>
+          {/* once the dish is in the cart, how many instead of the plus; pressing it opens the dish (owner 2026-12-11) */}
+          {inCart > 0 ? (
+            <Text variant="bodySm" color={theme.text} style={styles.count}>
+              {inCart}
+            </Text>
+          ) : (
+            <Plus size={18} color={theme.text} strokeWidth={2.5} />
+          )}
         </Pressable>
       ) : null}
     </View>
@@ -367,6 +427,16 @@ function VendorSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  // runs on under the cart strip, over the page's bottom space
+  people: { marginTop: spacing.xl, marginBottom: -120, paddingTop: spacing.lg, paddingBottom: 120 + spacing.lg, gap: spacing.md },
+  peopleHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg },
+  peopleMore: { width: 32, height: 32, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  peopleEmpty: { paddingHorizontal: spacing.lg },
+  peopleRow: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  peopleCard: { width: 240, minHeight: 104, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
+  peopleBy: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 3, height: 3, borderRadius: radius.full },
+  peopleName: { flex: 1, fontFamily: fonts.regular, fontSize: 11, lineHeight: 14 },
   rangeNotice: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   skeletonGap: { marginTop: spacing.sm },
   flex: { flex: 1 },
@@ -375,23 +445,24 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: 'rgba(0,0,0,0.38)' },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   glass: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: GLASS },
-  delivery: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 40, paddingHorizontal: spacing.md, borderRadius: radius.control, backgroundColor: GLASS },
+  delivery: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, height: 40, paddingHorizontal: spacing.md, borderRadius: radius.full, backgroundColor: GLASS },
   deliveryText: { fontFamily: fonts.semibold },
-  info: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginHorizontal: spacing.lg, marginTop: -64, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
+  info: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, marginHorizontal: spacing.lg, marginTop: -64, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1 },
   logo: { width: 76, height: 76, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   rating: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
-  vouchers: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.sm, alignItems: 'stretch' },
-  voucher: { width: 168, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', justifyContent: 'center' },
-  voucherTitle: { fontFamily: fonts.semibold },
-  more: { width: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  vouchers: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, gap: spacing.xs, alignItems: 'stretch' },
+  more: { width: 46, height: 46, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   empty: { padding: spacing.lg },
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, gap: spacing.md },
   dish: { minHeight: 92 },
   dishMain: { flexDirection: 'row', gap: spacing.md },
   soldOut: { opacity: 0.5 },
-  photo: { width: 92, height: 92, borderRadius: radius.md, overflow: 'hidden' },
+  photo: { width: 92, height: 92, borderRadius: radius.lg, overflow: 'hidden' },
   prices: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs, paddingRight: 36 },
   price: { fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
   original: { fontSize: 12, lineHeight: 16, fontFamily: fonts.regular, textDecorationLine: 'line-through', opacity: 0.7 },
-  plus: { position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  // white with a black plus and a soft shadow (owner 2026-12-10)
+  plus: { position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.16, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  counted: { borderWidth: 1.5 },
+  count: { fontFamily: fonts.semibold, fontVariant: ['tabular-nums'] },
 })

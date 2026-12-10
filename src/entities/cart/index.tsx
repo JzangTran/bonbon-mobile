@@ -83,6 +83,8 @@ type CartApi = CartState & {
   /** Replaces the whole cart with these lines of one shop (reorder). */
   replaceAll: (shop: CartShop, lines: Omit<CartLine, 'key'>[]) => void
   setQuantity: (key: string, quantity: number) => void
+  /** Swaps one line for its edited form (options, note, quantity), keeping its place; merges with a line that became the same. */
+  replaceLine: (key: string, line: Omit<CartLine, 'key'>) => void
   /** Chooses or removes the voucher; it applies while the cart holds this voucher's shop. */
   setVoucher: (voucher: CartVoucher | null) => void
   clear: () => void
@@ -149,12 +151,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return lines.length === 0 ? EMPTY : { ...current, lines }
     })
   }, [state.lines, state.shop])
+  const replaceLine = useCallback((key: string, line: Omit<CartLine, 'key'>) => {
+    setState((current) => {
+      if (!current.shop) return current
+      const nextKey = lineKey(line.menuItemId, line.options.map((o) => o.id), line.note)
+      const quantity = Math.min(MAX_LINE_QUANTITY, line.quantity)
+      const twin = nextKey !== key ? current.lines.find((l) => l.key === nextKey) : undefined
+      const lines = twin
+        ? current.lines.filter((l) => l.key !== key).map((l) => (l.key === nextKey ? { ...l, quantity: Math.min(MAX_LINE_QUANTITY, l.quantity + quantity) } : l))
+        : current.lines.map((l) => (l.key === key ? { ...line, quantity, key: nextKey } : l))
+      return { ...current, lines }
+    })
+  }, [])
   const setVoucher = useCallback((voucher: CartVoucher | null) => setState((current) => ({ ...current, voucher })), [])
   const clear = useCallback(() => setState(EMPTY), [])
 
   const value = useMemo<CartApi>(
-    () => ({ ...state, ready, totals: cartTotals(state), add, replaceWith, replaceAll, setQuantity, setVoucher, clear }),
-    [state, ready, add, replaceWith, replaceAll, setQuantity, setVoucher, clear],
+    () => ({ ...state, ready, totals: cartTotals(state), add, replaceWith, replaceAll, setQuantity, replaceLine, setVoucher, clear }),
+    [state, ready, add, replaceWith, replaceAll, setQuantity, replaceLine, setVoucher, clear],
   )
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

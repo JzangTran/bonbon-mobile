@@ -69,7 +69,7 @@ export default function CustomerAccountScreen() {
       </View>
 
       <ListGroup title="Mua sắm">
-        <ListRow icon={icon(Flame)} label="Deal HOT" onPress={go('/customer/deals')} />
+        <ListRow icon={icon(Flame)} label="Deal HOT" onPress={go({ pathname: '/customer/scope', params: { kind: 'deals' } })} />
         <ListRow icon={icon(MapPin)} label="Địa chỉ giao hàng" value={defaultAddress?.label} onPress={go('/customer/addresses')} />
         <ListRow icon={icon(ReceiptText)} label="Lịch sử thanh toán" onPress={go('/customer/payment-history')} />
       </ListGroup>

@@ -42,7 +42,8 @@ export const colors: { light: ColorScheme; dark: ColorScheme } = { light: withLe
 export { layout, motion, overlayShadow, shadows }
 
 /** Inter, loaded in app-shell, as on the web; every weight name resolves to at most semibold. */
-export const fonts = v5fonts
+/** `light` only for the choices in a filter sheet, under their bolder label (owner 2026-12-10). */
+export const fonts = { ...v5fonts, light: 'Inter_300Light' } as const
 
 /**
  * The eight named styles (display, title1, title2, title3, body, bodySm, label, caption) plus the v4 names as aliases of the nearest

@@ -15,7 +15,9 @@ export type FeedShop = {
   deliveryFee?: number
   deliveryRadiusKm?: number | null
 }
-export type FeedCard = { shop: FeedShop; dishes: FeedDish[] }
+/** A voucher of the shop a customer can use now (the shop's offers, as on its page). */
+export type FeedDeal = { id: string; code: string; discountType: string; discountValue: number; maxDiscount?: number; minOrderValue?: number }
+export type FeedCard = { shop: FeedShop; dishes: FeedDish[]; deals?: FeedDeal[] }
 export type FeedPage = { items: FeedCard[]; page: number; hasMore: boolean; total: number; dealMaxPercent: number; outOfArea?: boolean }
 export type DisplayCategory = { id: string; name: string; imageUrl?: string | null }
 
@@ -50,14 +52,16 @@ export const FEED_KEY = ['home-feed'] as const
  * (a guest who has not typed an address): every shop, best rated first. The server leaves out the signed-in customer's hidden
  * shops; a guest's own hidden shops are sent along.
  */
-export function useHomeFeed({ position, filters = NO_FILTERS, deals = false, guestHidden = [] }: {
+export function useHomeFeed({ position, filters = NO_FILTERS, deals = false, guestHidden = [], query = '' }: {
   position: Point
   filters?: HomeFilters
   deals?: boolean
   guestHidden?: string[]
+  /** shops whose name or a dish matches, accents ignored; needs a position */
+  query?: string
 }) {
   return useInfiniteQuery({
-    queryKey: [...FEED_KEY, position?.lat ?? null, position?.lng ?? null, filters, deals, guestHidden.join(',')],
+    queryKey: [...FEED_KEY, position?.lat ?? null, position?.lng ?? null, filters, deals, guestHidden.join(','), query],
     initialPageParam: 0,
     staleTime: 60_000,
     queryFn: async ({ pageParam }) => {
@@ -73,6 +77,7 @@ export function useHomeFeed({ position, filters = NO_FILTERS, deals = false, gue
             ...(filters.nearby ? { nearby: true } : {}),
             ...(deals ? { deals: true } : {}),
             ...(guestHidden.length ? { hide: guestHidden } : {}),
+            ...(query ? { q: query } : {}),
             page: pageParam,
           },
         },

@@ -349,9 +349,10 @@ function DeliveryWatchNotice({ watch }: { watch: NonNullable<OrderDetail['delive
     return <Notice tone="warning" message={`Quán báo sự cố: ${reason}. Dự kiến tới lúc ${formatTime(watch.expectedBy)}.${note} Bạn có thể chờ hoặc huỷ miễn phí.`} />
   }
   if (watch.late) return <Notice tone="warning" message={`Đơn đang trễ so với dự kiến (${formatTime(watch.expectedBy)}). Bạn có thể chờ thêm hoặc huỷ miễn phí.`} />
+  const shared = watch.runStop && watch.runSize ? ` Quán đang giao ghép ${watch.runSize} đơn gần nhau, đơn của bạn là điểm số ${watch.runStop}.` : ''
   return (
     <Text variant="bodySm" tone="secondary">
-      Dự kiến tới lúc {formatTime(watch.expectedBy)}
+      Dự kiến tới lúc {formatTime(watch.expectedBy)}.{shared}
     </Text>
   )
 }

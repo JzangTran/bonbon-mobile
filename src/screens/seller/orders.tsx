@@ -13,9 +13,10 @@ import { countdown, useNow } from '@/shared/lib/countdown'
 import { formatAgo, formatVnd } from '@/shared/lib/format'
 import { CardListSkeleton, Button, Card, EmptyState, Notice, Screen, Text, fonts, radius, spacing, useTheme } from '@/shared/ui'
 import { NotificationBell } from '@/widgets/notification-bell'
+import { DeliveryRuns } from './delivery-runs'
 import { OrderActions } from './order-actions'
 
-type Tab = 'new' | 'progress' | 'history'
+type Tab = 'new' | 'progress' | 'runs' | 'history'
 
 const IN_PROGRESS: OrderStatus[] = ['CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY']
 const FINISHED: OrderStatus[] = ['DELIVERED', 'REJECTED', 'CANCELLED', 'NOT_DELIVERED']
@@ -36,6 +37,7 @@ export default function SellerOrdersScreen() {
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: 'new', label: 'Mới', count: waiting },
     { id: 'progress', label: 'Đang làm', count: progress.data?.total ?? 0 },
+    { id: 'runs', label: 'Chuyến', count: 0 },
     { id: 'history', label: 'Lịch sử', count: 0 },
   ]
   const total = history.data?.total ?? 0
@@ -84,16 +86,17 @@ export default function SellerOrdersScreen() {
         ))}
       </View>
 
-      {query.isError ? <Notice tone="error" message={problemMessage(query.error)} /> : null}
-      {query.isLoading ? <CardListSkeleton badge /> : null}
-      {query.data && (query.data.items ?? []).length === 0 ? (
+      {tab === 'runs' ? <DeliveryRuns live={live} /> : null}
+      {tab !== 'runs' && query.isError ? <Notice tone="error" message={problemMessage(query.error)} /> : null}
+      {tab !== 'runs' && query.isLoading ? <CardListSkeleton badge /> : null}
+      {tab !== 'runs' && query.data && (query.data.items ?? []).length === 0 ? (
         <EmptyState mascot="empty-orders" title={tab === 'new'
               ? 'Chưa có đơn mới. Đơn mới sẽ hiện ở đây ngay khi khách đặt.'
               : tab === 'progress'
                 ? 'Không có đơn nào đang làm.'
                 : 'Chưa có đơn nào đã hoàn tất.'} />
       ) : null}
-      {(query.data?.items ?? []).map((order) => (
+      {(tab === 'runs' ? [] : (query.data?.items ?? [])).map((order) => (
         <OrderCard key={order.id} order={order} />
       ))}
       {tab === 'history' && total > 20 ? (

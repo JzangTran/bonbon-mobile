@@ -20,6 +20,11 @@ export function CustomerLiveProvider({ children }: { children: ReactNode }) {
     queryClient.setQueryData<CourierTrack>([...MY_ORDERS_KEY, 'courier', event.orderId], (old) =>
       old ? { ...old, courier: { lat: event.lat, lng: event.lng, at: event.at } } : old,
     )
+  }, (event) => {
+    // someone in a group cart added, changed or left; the same keys entities/group-cart reads under
+    void queryClient.invalidateQueries({ queryKey: ['group-carts', event.cartId] })
+    void queryClient.invalidateQueries({ queryKey: ['group-carts', 'mine'] })
+    if (event.change === 'status') void queryClient.invalidateQueries({ queryKey: MY_ORDERS_KEY })
   })
   return <CustomerLiveContext.Provider value={state}>{children}</CustomerLiveContext.Provider>
 }

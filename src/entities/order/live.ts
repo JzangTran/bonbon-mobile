@@ -28,6 +28,13 @@ export type CourierEvent = {
   at: string
 }
 
+/** A group cart the customer is in changed (items, members or status); the caller re-reads it. */
+export type GroupEvent = {
+  type: 'group'
+  cartId: string
+  change: string
+}
+
 export type SocketState = 'connecting' | 'live' | 'offline'
 
 /** Live order updates (track-order.md): auth in the first message, reconnect with a growing pause. The event is only a hint. */
@@ -36,15 +43,18 @@ export function useOrderSocket(
   onEvent: (event: OrderEvent) => void,
   onMessage?: (event: ChatEvent) => void,
   onCourier?: (event: CourierEvent) => void,
+  onGroup?: (event: GroupEvent) => void,
 ): SocketState {
   const [state, setState] = useState<SocketState>('connecting')
   const handler = useRef(onEvent)
   const messageHandler = useRef(onMessage)
   const courierHandler = useRef(onCourier)
+  const groupHandler = useRef(onGroup)
   useEffect(() => {
     handler.current = onEvent
     messageHandler.current = onMessage
     courierHandler.current = onCourier
+    groupHandler.current = onGroup
   })
 
   useEffect(() => {
@@ -69,6 +79,8 @@ export function useOrderSocket(
             messageHandler.current?.(body as ChatEvent)
           } else if (body.type === 'courier') {
             courierHandler.current?.(body as CourierEvent)
+          } else if (body.type === 'group') {
+            groupHandler.current?.(body as GroupEvent)
           }
         } catch {
           // A malformed message is ignored: the next fetch tells the truth anyway.

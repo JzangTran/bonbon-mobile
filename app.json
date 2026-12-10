@@ -8,7 +8,8 @@
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.jzangtran.bonbon"
+      "bundleIdentifier": "com.jzangtran.bonbon",
+      "associatedDomains": ["applinks:bonbon.pro.vn"]
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +19,15 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.jzangtran.bonbon"
+      "package": "com.jzangtran.bonbon",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "bonbon.pro.vn", "pathPrefix": "/g/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "static",

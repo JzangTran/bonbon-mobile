@@ -94,6 +94,11 @@ export default function SellerOrderDetailScreen() {
                 <Text style={styles.qty}>{line.quantity}×</Text>
                 <View style={styles.flex}>
                   <Text>{line.name}</Text>
+                  {line.orderedBy ? (
+                    <Text variant="bodySm" muted>
+                      {line.orderedBy} chọn
+                    </Text>
+                  ) : null}
                   {(line.options ?? []).length > 0 ? (
                     <Text variant="bodySm" muted>
                       {(line.options ?? []).map((o) => o.name).join(', ')}

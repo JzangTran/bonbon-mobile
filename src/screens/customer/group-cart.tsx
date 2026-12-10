@@ -3,12 +3,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, Share, StyleSheet, View } from 'react-native'
 import { useAddresses, useDeliveryPoint } from '@/entities/address'
-import type { CartLine } from '@/entities/cart'
+import { voucherDiscount, type CartLine } from '@/entities/cart'
 import { STATUS_LABEL, useGroupCart, useGroupCartActions, usePlaceGroupOrder, type GroupCartItem } from '@/entities/group-cart'
 import { canPayOnline, newIdempotencyKey } from '@/entities/order'
 import { useSession } from '@/entities/session'
-import { useShopMenu, type ShopDish } from '@/entities/vendor'
-import { problemMessage } from '@/shared/api'
+import { useShopMenu, useShopVouchers, voucherCondition, voucherTitle, type ShopDish } from '@/entities/vendor'
+import { problemCode, problemMessage } from '@/shared/api'
 import { confirm } from '@/shared/lib/confirm'
 import { formatVnd } from '@/shared/lib/format'
 import { Button, Card, Notice, Screen, Sheet, Text, fonts, radius, spacing, touchTarget, useTheme } from '@/shared/ui'
@@ -46,6 +46,8 @@ export default function GroupCartScreen() {
   const [deadlineOpen, setDeadlineOpen] = useState(false)
   const [chosenAddress, setChosenAddress] = useState<string | null>(null)
   const [method, setMethod] = useState<'COD' | 'ONLINE'>('COD')
+  const vouchers = useShopVouchers(data?.shop?.id ?? '')
+  const [voucherCode, setVoucherCode] = useState<string | null>(null)
   const [key, setKey] = useState(newIdempotencyKey)
   useEffect(() => {
     void AsyncStorage.getItem(PAY_KEY).then((v) => {
@@ -75,7 +77,10 @@ export default function GroupCartScreen() {
   const total = data.itemsTotal ?? 0
   const fee = data.freeDeliveryThreshold != null && total >= data.freeDeliveryThreshold ? 0 : (data.deliveryFee ?? 0)
   const belowMinimum = data.minOrderValue != null && total < data.minOrderValue
-  const grand = total + fee
+  const voucher = (vouchers.data ?? []).find((v) => v.code === voucherCode) ?? null
+  const voucherShort = voucher?.minOrderValue != null && total < voucher.minOrderValue ? voucher.minOrderValue - total : 0
+  const discount = voucher && voucherShort === 0 ? voucherDiscount({ discountType: voucher.discountType ?? '', discountValue: voucher.discountValue ?? 0, maxDiscount: voucher.maxDiscount }, total) : 0
+  const grand = total - discount + fee
   const payMethod = method === 'ONLINE' && !canPayOnline(grand) ? 'COD' : method
   const canPlace = host && live && items.length > 0 && !data.hasProblems && !belowMinimum && !!address && data.shop?.open !== false
   const error = [actions.add, actions.change, actions.remove, actions.lock, actions.reopen, actions.cancel, actions.rotate, actions.deadline, actions.kick, actions.leave]
@@ -95,10 +100,14 @@ export default function GroupCartScreen() {
   const submit = () => {
     if (!address?.id) return
     place.mutate(
-      { idempotencyKey: key, body: { addressId: address.id, paymentMethod: payMethod } },
+      { idempotencyKey: key, body: { addressId: address.id, paymentMethod: payMethod, ...(discount > 0 && voucherCode ? { voucherCode } : {}) } },
       {
         onSuccess: (order) => router.replace({ pathname: '/customer/order', params: { id: order.id } }),
-        onError: () => setKey(newIdempotencyKey()),
+        onError: (problem) => {
+          setKey(newIdempotencyKey())
+          // a voucher that no longer applies comes off, so the next try shows the real total
+          if (problemCode(problem)?.startsWith('VOUCHER_')) setVoucherCode(null)
+        },
       },
     )
   }
@@ -206,6 +215,14 @@ export default function GroupCartScreen() {
           <Text muted>Tiền món cả nhóm</Text>
           <Text style={styles.money}>{formatVnd(total)}</Text>
         </View>
+        {discount > 0 ? (
+          <View style={styles.sum}>
+            <Text muted>Ưu đãi {voucherCode}</Text>
+            <Text color={theme.link} style={styles.money}>
+              −{formatVnd(discount)}
+            </Text>
+          </View>
+        ) : null}
         <View style={styles.sum}>
           <Text muted>Phí giao</Text>
           <Text style={styles.money}>{fee === 0 ? 'Miễn phí' : formatVnd(fee)}</Text>
@@ -269,6 +286,43 @@ export default function GroupCartScreen() {
               </Pressable>
             )
           })}
+          {(vouchers.data ?? []).length > 0 ? (
+            <>
+              <Text variant="bodySm" style={styles.bold}>
+                Ưu đãi của quán
+              </Text>
+              {[null, ...(vouchers.data ?? [])].map((v) => {
+                const selected = (v?.code ?? null) === voucherCode
+                return (
+                  <Pressable
+                    key={v?.code ?? 'none'}
+                    accessibilityRole="radio"
+                    aria-checked={selected}
+                    onPress={() => setVoucherCode(v?.code ?? null)}
+                    style={[styles.option, { borderColor: selected ? theme.primary : theme.borderInput, backgroundColor: selected ? theme.primarySubtle : theme.surface }]}
+                  >
+                    <Text variant="bodySm" style={styles.bold}>
+                      {v ? `${voucherTitle(v)} · ${v.code}` : 'Không dùng ưu đãi'}
+                    </Text>
+                    {v ? (
+                      <Text variant="caption" muted>
+                        {voucherCondition(v)}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                )
+              })}
+              {voucherShort > 0 ? (
+                <Text variant="bodySm" color={theme.onWarningSubtle}>
+                  Ưu đãi này cần thêm {formatVnd(voucherShort)} tiền món. Tiền giảm được chia cho mọi người theo phần món của họ.
+                </Text>
+              ) : discount > 0 ? (
+                <Text variant="caption" muted>
+                  Tiền giảm được chia cho mọi người theo phần món của họ.
+                </Text>
+              ) : null}
+            </>
+          ) : null}
           {place.isError ? <Notice tone="error" message={problemMessage(place.error)} /> : null}
           <Button title={`Đặt đơn nhóm · ${formatVnd(grand)}`} size="lg" fullWidth disabled={!canPlace} loading={place.isPending} onPress={submit} />
         </Card>

@@ -7,7 +7,7 @@ import { Text } from './text'
 import { useTheme } from './theme'
 import { radius, spacing } from './tokens'
 
-type Props = { visible: boolean; onClose: () => void; title?: string; children: ReactNode; /** Rises to fill the whole screen instead of sitting at the bottom. */ fullScreen?: boolean; /** Fades this sheet out quickly while another rises from it. */ hidden?: boolean; /** No dimming of its own: for a sheet opened from a sheet, which is dimmed already. */ clearBackdrop?: boolean; /** Floats just above the sheet, on the dimmed page. */ above?: ReactNode }
+type Props = { visible: boolean; onClose: () => void; title?: string; children: ReactNode; /** Rises to fill the whole screen instead of sitting at the bottom. */ fullScreen?: boolean; /** Fades this sheet out quickly while another rises from it. */ hidden?: boolean; /** No dimming of its own: for a sheet opened from a sheet, which is dimmed already. */ clearBackdrop?: boolean; /** Floats just above the sheet, on the dimmed page. */ above?: ReactNode; /** With fullScreen: no padding, title or handle, the children lay out the whole screen (a dish's page). */ bare?: boolean }
 
 const DURATION = 220
 const FADE = 90
@@ -16,7 +16,7 @@ const FADE = 90
  * Bottom sheet for item options, filters and confirmations. The screen behind darkens in place (the dim fades in, it does not
  * slide up with the sheet) while the sheet itself rises from the bottom; closing plays it backwards before the modal goes.
  */
-export function Sheet({ visible, onClose, title, children, fullScreen = false, hidden = false, clearBackdrop = false, above }: Props) {
+export function Sheet({ visible, onClose, title, children, fullScreen = false, hidden = false, clearBackdrop = false, above, bare = false }: Props) {
   const theme = useTheme()
   const { height } = useWindowDimensions()
   const insets = useSafeAreaInsets()
@@ -57,10 +57,11 @@ export function Sheet({ visible, onClose, title, children, fullScreen = false, h
               styles.sheet,
               fullScreen ? [styles.full, { paddingTop: insets.top + spacing.md }] : undefined,
               { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, spacing.lg) },
+              bare ? styles.bare : undefined,
             ]}
           >
             {fullScreen ? null : <View style={[styles.handle, { backgroundColor: theme.divider }]} />}
-            {title ? <Text variant="title">{title}</Text> : null}
+            {title && !bare ? <Text variant="title">{title}</Text> : null}
             {/* errors by the sheet's buttons; successes go up to the screen, which stays after the sheet closes */}
             <FeedbackRegion errorsOnly placement="bottom">
               {children}
@@ -84,5 +85,6 @@ const styles = StyleSheet.create({
   above: { alignSelf: 'flex-start', marginLeft: spacing.lg, marginBottom: spacing.md },
   fullRise: { flex: 1 },
   full: { flex: 1, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  bare: { padding: 0, paddingTop: 0, paddingBottom: 0, gap: 0 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radius.pill },
 })

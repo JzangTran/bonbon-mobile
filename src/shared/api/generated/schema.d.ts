@@ -4512,6 +4512,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lý do báo cáo */
+        get: operations["listReportReasonOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tải ảnh cho đánh giá */
+        post: operations["uploadReviewPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/vendors/{id}/place-info": {
         parameters: {
             query?: never;
@@ -6855,6 +6889,8 @@ export interface components {
             rating?: number;
             /** @description Nhận xét, tối đa 1000 ký tự; có thể bỏ trống. */
             comment?: string;
+            /** @description Ảnh đã tải lên bằng `uploadReviewPhoto`, tối đa 5, theo thứ tự hiển thị. Khi sửa: bỏ trường này để giữ ảnh cũ, gửi danh sách rỗng để xoá hết. */
+            photoKeys?: string[];
         };
         /** @description Một đánh giá. Các trường không thuộc người xem sẽ vắng mặt. */
         Review: {
@@ -6907,6 +6943,15 @@ export interface components {
             hiddenReason?: string;
             /** @description Phản hồi của quán, nếu có và đang hiển thị với người xem. */
             reply?: components["schemas"]["ReviewReply"];
+            /**
+             * Format: int32
+             * @description Số đánh giá đang hiển thị của người này ở mọi quán (chỉ ở danh sách công khai).
+             */
+            reviewerReviewCount?: number;
+            /** @description Ảnh khách gửi kèm, tối đa 5, theo thứ tự khách thêm. */
+            photoUrls?: string[];
+            /** @description Mã của từng ảnh, cùng thứ tự với `photoUrls` (chỉ khách xem đánh giá của mình), để gửi lại trong `photoKeys` khi sửa. */
+            photoKeys?: string[];
         };
         /** @description Phản hồi của quán cho một đánh giá. */
         ReviewReply: {
@@ -10353,11 +10398,40 @@ export interface components {
              * @description Số đánh giá đang hiển thị (chỉ ở danh sách công khai của quán).
              */
             ratingCount?: number;
+            /** @description Số đánh giá theo mức sao, từ 5 sao xuống 1 sao (5 phần tử; chỉ ở danh sách công khai của quán). */
+            ratingBreakdown?: number[];
         };
         PlaceInfo: {
             schedule?: components["schemas"]["ShopSchedule"];
             weekday?: number[];
             weekend?: number[];
+            /** @description Số điện thoại của quán, nếu có. */
+            phone?: string;
+            /** @description Trang web hoặc trang mạng xã hội của quán, nếu có. */
+            website?: string;
+            /** @description Vị trí của quán. */
+            lat?: number;
+            lng?: number;
+            /** @description Tối đa 5 món bán chạy nhất 90 ngày qua (theo số phần đã giao), còn bán; khi chưa có đơn là các món đầu thực đơn. */
+            featured?: components["schemas"]["FeaturedDish"][];
+        };
+        FeaturedDish: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            photoUrl?: string;
+        };
+        /** @description Ảnh đã tải lên cho đánh giá; gửi `key` trong `photoKeys`. */
+        ReviewPhotoUpload: {
+            key?: string;
+            url?: string;
+        };
+        /** @description Một lý do người dùng chọn khi báo cáo. */
+        ReportReasonOption: {
+            code?: string;
+            label?: string;
+            /** @description true với `OTHER` (Khác): bắt buộc ghi chú. */
+            needsNote?: boolean;
         };
         ShopSchedule: {
             open?: boolean;
@@ -31275,6 +31349,9 @@ export interface operations {
     listShopReviews: {
         parameters: {
             query?: {
+                sort?: string;
+                /** @description Chỉ đánh giá có ảnh. */
+                withPhotos?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -31319,6 +31396,71 @@ export interface operations {
             };
             /** @description - `INTERNAL_ERROR`: Lỗi không lường trước ở máy chủ. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReportReasonOptions: {
+        parameters: {
+            query: {
+                targetType: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportReasonOption"][];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadReviewPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPhotoUpload"];
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -36741,6 +36883,7 @@ export interface operations {
                 promotions?: boolean;
                 bestSellers?: boolean;
                 nearby?: boolean;
+                q?: string;
             };
             header?: never;
             path?: never;

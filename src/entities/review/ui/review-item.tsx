@@ -1,3 +1,4 @@
+import { Image } from 'expo-image'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { formatAgo } from '@/shared/lib/format'
@@ -27,6 +28,15 @@ export function ReviewItem({ review, footer }: { review: Review; footer?: ReactN
           </Text>
         </View>
       ) : null}
+      {(review.photoUrls ?? []).length > 0 ? (
+        <View style={styles.photos}>
+          {(review.photoUrls ?? []).map((url) => (
+            <View key={url} style={[styles.photo, { backgroundColor: theme.imageSlot }]}>
+              <Image source={{ uri: url }} accessibilityLabel="Ảnh kèm đánh giá" contentFit="cover" style={StyleSheet.absoluteFill} />
+            </View>
+          ))}
+        </View>
+      ) : null}
       {review.comment ? <Text variant="bodySm">{review.comment}</Text> : null}
       {reply ? (
         <View style={[styles.reply, { backgroundColor: theme.surfaceMuted }]}>
@@ -50,5 +60,7 @@ const styles = StyleSheet.create({
   item: { gap: spacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' },
   tag: { borderRadius: radius.lg, padding: spacing.sm },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  photo: { width: 64, height: 64, borderRadius: radius.lg, overflow: 'hidden' },
   reply: { borderRadius: radius.lg, padding: spacing.sm, gap: 2 },
 })

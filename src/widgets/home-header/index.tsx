@@ -1,6 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient'
-import { Image, type ImageSource } from 'expo-image'
-import { ChevronRight, BadgePercent, ChevronDown, ClipboardList, Heart, ScanLine, Search } from 'lucide-react-native'
+import { ChevronDown, ClipboardList, Heart, ScanLine, Search } from 'lucide-react-native'
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Pressable, StyleSheet, View, type ViewStyle } from 'react-native'
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
@@ -8,10 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { Text, fonts, radius, spacing, touchTarget, useTheme } from '@/shared/ui'
 
-/** The round picture of the Deal HOT strip; set it here once the artwork exists (null shows a percent badge). */
-const DEAL_PICTURE: ImageSource | null = null
-
 const WHITE = '#FFFFFF'
+/** how tall the wavy lower edge is, and how much of it the content under the header covers */
+const WAVE = 64
+const WAVE_UNDER = 68
 /** The search hint types itself out, rests, erases and moves to the next phrase. */
 const HINTS = ['Bạn đang thèm gì nào', 'Tìm món ăn']
 const motion = { reduceMotion: ReduceMotion.System }
@@ -27,17 +26,14 @@ type Props = {
   onOrders: () => void
   onScan: () => void
   onSearch: () => void
-  /** The biggest discount nearby, for "Giảm đến X%"; 0 hides the strip. */
   deliveryLabel: string
-  dealMaxPercent: number
-  onDeals: () => void
 }
 
 /**
  * The top of the home page: orange, with a wavy lower edge and a soft light sweeping across it from time to time. The address
- * and the shortcuts (favourite shops, orders), the scan button and the search, then the Deal HOT strip.
+ * and the shortcuts (favourite shops, orders), the scan button and the search.
  */
-export function HomeHeader({ deliveryLabel, guest, onSignIn, street, onAddress, onFavorites, onOrders, onScan, onSearch, dealMaxPercent, onDeals }: Props) {
+export function HomeHeader({ deliveryLabel, guest, onSignIn, street, onAddress, onFavorites, onOrders, onScan, onSearch }: Props) {
   const theme = useTheme()
   const insets = useSafeAreaInsets()
   const [width, setWidth] = useState(0)
@@ -85,35 +81,6 @@ export function HomeHeader({ deliveryLabel, guest, onSignIn, street, onAddress, 
           </Pressable>
         </View>
 
-        {dealMaxPercent > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Deal HOT: các quán ăn giảm đến ${dealMaxPercent}%`}
-            onPress={onDeals}
-            style={styles.deal}
-          >
-            <View style={styles.flex}>
-              <Text variant="title" color={WHITE} style={styles.hot}>
-                Deal HOT
-              </Text>
-              <View style={styles.dealLine}>
-                <Text variant="bodySm" color={WHITE} style={styles.dealText}>
-                  Các quán ăn Giảm đến {dealMaxPercent}%
-                </Text>
-                <Nudge>
-                  <ChevronRight size={18} color={WHITE} strokeWidth={2.25} />
-                </Nudge>
-              </View>
-            </View>
-            <View style={styles.dealPicture}>
-              {DEAL_PICTURE ? (
-                <Image source={DEAL_PICTURE} alt="" contentFit="cover" style={StyleSheet.absoluteFill} />
-              ) : (
-                <BadgePercent size={28} color={WHITE} strokeWidth={1.75} />
-              )}
-            </View>
-          </Pressable>
-        ) : null}
       </View>
       <Wave color={theme.primary} />
       <Shine width={width} />
@@ -123,7 +90,7 @@ export function HomeHeader({ deliveryLabel, guest, onSignIn, street, onAddress, 
 
 type StickyProps = Pick<Props, 'deliveryLabel' | 'guest' | 'onSignIn' | 'street' | 'onAddress' | 'onFavorites' | 'onOrders' | 'onScan' | 'onSearch'>
 
-/** The same header once the page has scrolled: on white, without the Deal HOT strip, which is not always there. */
+/** The same header once the page has scrolled, on white. */
 export function HomeHeaderCompact({ deliveryLabel, guest, onSignIn, street, onAddress, onFavorites, onOrders, onScan, onSearch }: StickyProps) {
   const theme = useTheme()
   const soft = { backgroundColor: theme.surfaceMuted }
@@ -254,34 +221,18 @@ function TypingHint({ phrases, color }: { phrases: string[]; color: string }) {
   )
 }
 
-/** Moves its child a little to the right and back, then rests: "this way". */
-function Nudge({ children }: { children: React.ReactNode }) {
-  const dx = useSharedValue(0)
-  useEffect(() => {
-    dx.value = withRepeat(
-      withSequence(
-        withTiming(6, { duration: 280, easing: Easing.out(Easing.quad), ...motion }),
-        withTiming(0, { duration: 280, easing: Easing.in(Easing.quad), ...motion }),
-        withDelay(1500, withTiming(0, { duration: 0, ...motion })),
-      ),
-      -1,
-    )
-  }, [dx])
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: dx.value }] }))
-  return <Animated.View style={style}>{children}</Animated.View>
-}
-
 /** The wavy lower edge of the orange header: one dip, then one rise, from left to right. */
 function Wave({ color }: { color: string }) {
   return (
-    <Svg width="100%" height={22} viewBox="0 0 400 22" preserveAspectRatio="none" style={styles.wave}>
-      <Path d="M0 0 H400 V4 C330 -2 270 -2 200 11 C130 24 70 24 0 8 Z" fill={color} />
+    <Svg width="100%" height={WAVE} viewBox="0 0 400 64" preserveAspectRatio="none" style={styles.wave}>
+      <Path d="M0 0 H400 V46 C340 30 280 26 200 40 C120 56 60 66 0 40 Z" fill={color} />
     </Svg>
   )
 }
 
 const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
+  // the wave reaches down behind the top of the categories (owner 2026-12-10): they are laid over its lower part
+  clip: { overflow: 'hidden', marginBottom: -WAVE_UNDER },
   orange: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
   shine: { position: 'absolute', top: -40, bottom: -40, width: 120 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -291,13 +242,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   round: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.18)' },
   scan: { width: touchTarget.min, height: touchTarget.min, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)' },
-  search: { flex: 1, height: touchTarget.min, borderRadius: radius.control, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  deal: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  hot: { fontFamily: fonts.extrabold, letterSpacing: 0.4, textTransform: 'uppercase' },
+  search: { flex: 1, height: touchTarget.min, borderRadius: radius.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   signIn: { height: 40, paddingHorizontal: spacing.lg, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)' },
   signInText: { fontFamily: fonts.semibold },
-  dealLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  dealText: { fontFamily: fonts.semibold },
-  dealPicture: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.22)' },
   wave: { marginTop: -1 },
 })

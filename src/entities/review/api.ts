@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Platform } from 'react-native'
 import { api, problemMessage, type components } from '@/shared/api'
 import { useFeedback } from '@/shared/ui'
 
@@ -16,15 +17,17 @@ function nextPage(last: Page): number | undefined {
   return (page + 1) * (last.size ?? PAGE_SIZE) < (last.total ?? 0) ? page + 1 : undefined
 }
 
-/** The public reviews of a shop, newest first, one more page on demand. */
-export function useShopReviews(vendorId: string) {
+export type ReviewSort = 'NEWEST' | 'TOP'
+
+/** The public reviews of a shop, newest (or most stars) first, one more page on demand. */
+export function useShopReviews(vendorId: string, sort: ReviewSort = 'NEWEST', withPhotos = false) {
   return useInfiniteQuery({
-    queryKey: [...REVIEWS_KEY, 'shop', vendorId],
+    queryKey: [...REVIEWS_KEY, 'shop', vendorId, sort, withPhotos],
     initialPageParam: 0,
     getNextPageParam: nextPage,
     queryFn: async ({ pageParam }) => {
       const { data, error } = await api.GET('/api/vendors/{id}/reviews', {
-        params: { path: { id: vendorId }, query: { page: pageParam, size: PAGE_SIZE } },
+        params: { path: { id: vendorId }, query: { sort, ...(withPhotos ? { withPhotos } : {}), page: pageParam, size: PAGE_SIZE } },
       })
       if (error || !data) throw error
       return data
@@ -75,8 +78,8 @@ export function useOrderReviewActions(orderId: string) {
     refresh()
   }
   const save = useMutation({
-    mutationFn: async ({ rating, comment, existing }: { rating: number; comment: string; existing: boolean }) => {
-      const body = { rating, comment: comment.trim() || undefined }
+    mutationFn: async ({ rating, comment, existing, photoKeys }: { rating: number; comment: string; existing: boolean; /** undefined keeps the photos as they are */ photoKeys?: string[] }) => {
+      const body = { rating, comment: comment.trim() || undefined, ...(photoKeys ? { photoKeys } : {}) }
       const path = { params: { path: { orderId } }, body }
       const result = existing ? await api.PUT('/api/orders/{orderId}/review', path) : await api.POST('/api/orders/{orderId}/review', path)
       if (result.error || !result.data) throw result.error
@@ -124,4 +127,21 @@ export function useReplyActions() {
     onError,
   })
   return { save, remove }
+}
+
+/** A photo picked from the library or camera, as the image picker gives it. */
+export type ReviewPhotoPick = { uri: string; fileName?: string | null; mimeType?: string | null }
+
+/** A photo goes up first, publicly; the key it comes back with is what the review lists in {@code photoKeys}. */
+export async function uploadReviewPhoto(photo: ReviewPhotoPick): Promise<{ key: string; url: string }> {
+  const form = new FormData()
+  const name = photo.fileName ?? 'photo.jpg'
+  if (Platform.OS === 'web') {
+    form.append('file', await (await fetch(photo.uri)).blob(), name)
+  } else {
+    form.append('file', { uri: photo.uri, name, type: photo.mimeType ?? 'image/jpeg' } as unknown as Blob)
+  }
+  const { data, error } = await api.POST('/api/reviews/photos', { body: { file: '' }, bodySerializer: () => form })
+  if (error || !data?.key) throw error
+  return { key: data.key, url: data.url ?? '' }
 }

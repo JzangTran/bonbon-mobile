@@ -1,22 +1,23 @@
 import { Image } from 'expo-image'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { Check, ChevronUp } from 'lucide-react-native'
+import { ChevronUp } from 'lucide-react-native'
 import { StatusBar } from 'expo-status-bar'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
-import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated'
+import { FlatList, Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native'
+import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useDerivedValue, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDeliveryPoint, useLocateOnAppOpen } from '@/entities/address'
-import { NO_FILTERS, sameFilters, streetOf, useDisplayCategories, useFavoriteShops, useGuestHiddenShops, useHomeFeed, type FeedCard, type HomeFilters } from '@/entities/feed'
+import { NO_FILTERS, sameFilters, streetOf, useFavoriteShops, useGuestHiddenShops, useHomeFeed, type FeedCard, type HomeFilters } from '@/entities/feed'
 import { useSession } from '@/entities/session'
 import { afterSignIn } from '@/features/after-sign-in'
-import { SkeletonGroup, Skeleton, Button, Card, ErrorState, Text, fonts, radius, showTabBar, spacing, tabBarFollowScroll, tabBarMotion, touchTarget, useTheme , FeedbackRegion } from '@/shared/ui'
+import { Button, Card, ErrorState, Text, fonts, radius, showTabBar, spacing, tabBarFollowScroll, tabBarMotion, touchTarget, useTheme , FeedbackRegion } from '@/shared/ui'
 
 import { useCart } from '@/entities/cart'
 import { flush, impressionTracker, track } from '@/shared/lib/activity'
 import { CartBar } from '@/widgets/cart-bar'
 import { HomeHeader, HomeHeaderCompact } from '@/widgets/home-header'
 import { ShopFeedCard, ShopFeedSkeleton } from '@/widgets/shop-feed-card'
+import { CategoryStrip } from './category-strip'
 import { DeliverySheet, deliveryTimeText, type DeliveryTime } from './home-delivery'
 import { FilterBar, FilterSheets, type FilterPanel } from './home-filters'
 
@@ -27,7 +28,7 @@ const VIEWABILITY = { itemVisiblePercentThreshold: 50 }
 
 /**
  * The first screen of the app, signed in or not (owner design 2026-11-03): the orange header (address, favourites, orders, scan,
- * search, Deal HOT), the display categories, then shops ten at a time, each with a row of its dishes. With a delivery point
+ * search), the display categories, the scope tiles, then shops ten at a time, each with a row of its dishes. With a delivery point
  * (the default address, or the place a guest typed) the shops deliver there, nearest first; without, the best rated shops.
  * Scrolling down, a white copy of the header with the row of filters fades in over the top, fully there by the time the row of
  * filters in the page reaches it (owner design 2026-11-05).
@@ -52,7 +53,6 @@ export default function CustomerHomeScreen() {
   const favorites = useFavoriteShops(null, !guest)
   const favoriteIds = useMemo(() => new Set((favorites.data ?? []).map((c) => c.shop.id)), [favorites.data])
   const cards = useMemo(() => feed.data?.pages.flatMap((p) => p.items) ?? [], [feed.data])
-  const dealMax = feed.data?.pages[0]?.dealMaxPercent ?? 0
   const outOfArea = feed.data?.pages[0]?.outOfArea === true
 
   const list = useRef<FlatList<FeedCard>>(null)
@@ -153,7 +153,7 @@ export default function CustomerHomeScreen() {
     <View>
       {/* orange above the header, so the bounce at the top of the list shows orange, never a white gap */}
       <View pointerEvents="none" style={[styles.overscroll, { backgroundColor: theme.primary }]} />
-      <HomeHeader {...headerActions} dealMaxPercent={dealMax} onDeals={() => router.push('/customer/deals')} />
+      <HomeHeader {...headerActions} />
       <CategoryStrip
         selected={filters.cuisines}
         onSelect={(id) => {
@@ -183,7 +183,10 @@ export default function CustomerHomeScreen() {
           <Button title="Đổi địa chỉ giao" variant="outline" fullWidth onPress={() => setDeliveryOpen(true)} />
         </Card>
       ) : null}
-      {cards.length > 0 ? (
+      {!outOfArea ? (
+        <Scopes canUseNearby={Boolean(point.position)} />
+      ) : null}
+      {cards.length > 0 && outOfArea ? (
         <View style={styles.listHead}>
           <Text variant="title2" accessibilityRole="header">
             {outOfArea ? 'Quán gần nhất, ngoài phạm vi giao' : filtering ? 'Quán phù hợp' : 'Quán quanh bạn'}
@@ -283,73 +286,129 @@ export default function CustomerHomeScreen() {
   )
 }
 
+const SCOPE_PICTURES = {
+  nearby: require('../../../assets/images/scopes/nearby.webp'),
+  famous: require('../../../assets/images/scopes/famous.webp'),
+  deals: require('../../../assets/images/scopes/deals.webp'),
+  group: require('../../../assets/images/scopes/group.webp'),
+}
+const SCOPE_W = 156
+const SCOPE_STEP = SCOPE_W + spacing.sm
+const SCOPE_PICTURE = 60
+/** a shade lighter than surfaceStrong (owner 2026-12-10) */
+const SCOPE_BACKGROUND = '#F6F6F6'
+/** Copies of the row laid end to end, so it seems to scroll for ever both ways; it starts in the middle and jumps back there quietly. */
+const SCOPE_LOOPS = 31
+
+type Scope = { key: keyof typeof SCOPE_PICTURES; title: string; note: string; onPress: () => void }
+
 /**
- * The display categories: a round picture with its name under it, swiped sideways. The chosen ones get a blue ring and a white tick
- * on a blue dot at the lower right of the ring (owner 2026-11-19). Pressing one again clears it.
+ * Where the list of shops starts (owner 2026-12-10, in place of its "Quán quanh bạn" heading): grey tiles with a picture standing
+ * on top of them, a bold name and a plain line under it. The row goes round for ever, and the tile at the left edge shows its
+ * picture bigger. Each opens a page of its own, sliding in from the right.
  */
-function CategoryStrip({ selected, onSelect }: { selected: string[]; onSelect: (id: string) => void }) {
-  const theme = useTheme()
-  const categories = useDisplayCategories()
-  const list = categories.data ?? []
-  if (categories.isLoading) {
-    return (
-      <SkeletonGroup style={[styles.categories, styles.categoriesLoading]}>
-        {[0, 1, 2, 3, 4, 5].map((c) => (
-          <View key={c} style={styles.category}>
-            <Skeleton width={PICTURE} height={PICTURE} radius={radius.full} />
-            <Skeleton width={48} height={12} />
-          </View>
-        ))}
-      </SkeletonGroup>
-    )
+function Scopes({ canUseNearby }: { canUseNearby: boolean }) {
+  const router = useRouter()
+  const scroller = useRef<Animated.ScrollView>(null)
+  const scopes: Scope[] = [
+    ...(canUseNearby ? [{ key: 'nearby' as const, title: 'Gần tôi', note: 'Nhận ngay', onPress: () => router.push({ pathname: '/customer/scope', params: { kind: 'nearby' } }) }] : []),
+    { key: 'famous', title: 'Quán trứ danh', note: 'Quán ngon từ 4.4 sao', onPress: () => router.push({ pathname: '/customer/scope', params: { kind: 'famous' } }) },
+    { key: 'deals', title: 'Vùng deal siêu đậm', note: 'Săn deal ngay', onPress: () => router.push({ pathname: '/customer/scope', params: { kind: 'deals' } }) },
+    { key: 'group', title: 'Đặt đơn nhóm', note: 'Rủ bạn cùng đặt', onPress: () => router.push({ pathname: '/customer/scope', params: { kind: 'group' } }) },
+  ]
+  const loop = scopes.length * SCOPE_STEP
+  const middle = Math.floor(SCOPE_LOOPS / 2) * loop
+  const x = useSharedValue(middle)
+  // the row starts on its first tile of the middle copy, again whenever a tile comes or goes (Gần tôi waits for a position)
+  useEffect(() => {
+    x.set(middle)
+    scroller.current?.scrollTo({ x: middle, animated: false })
+  }, [middle, x])
+  // back to the same place in the middle copy once the row comes to rest, so neither end is ever reached
+  const recenter = (at: number) => {
+    const offset = middle + (((at - middle) % loop) + loop) % loop
+    if (Math.abs(offset - at) > 1) scroller.current?.scrollTo({ x: offset, animated: false })
   }
-  if (list.length === 0) return null
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      x.set(e.contentOffset.x)
+    },
+    onMomentumEnd: (e) => {
+      runOnJS(recenter)(e.contentOffset.x)
+    },
+  })
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
-      {list.map((c) => {
-        const on = selected.includes(c.id)
-        return (
-          <Pressable key={c.id} accessibilityRole="button" aria-pressed={on} accessibilityLabel={c.name} onPress={() => onSelect(c.id)} style={styles.category}>
-            <View style={[styles.ring, { borderColor: on ? theme.accent : 'transparent' }]}>
-              <View style={[styles.categoryPicture, { backgroundColor: theme.imageSlot }]}>
-                {c.imageUrl ? <Image source={{ uri: c.imageUrl }} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
-              </View>
-              {on ? (
-                <View style={[styles.tick, { backgroundColor: theme.accent, borderColor: theme.background }]}>
-                  <Check size={11} color={theme.onAccent} strokeWidth={3} />
-                </View>
-              ) : null}
-            </View>
-            <Text variant="caption" numberOfLines={1} color={on ? theme.text : theme.textSecondary} style={on ? styles.categoryOn : undefined}>
-              {c.name}
-            </Text>
-          </Pressable>
-        )
-      })}
-    </ScrollView>
+    <Animated.ScrollView
+      ref={scroller}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      onContentSizeChange={() => scroller.current?.scrollTo({ x: x.get(), animated: false })}
+      contentContainerStyle={styles.scopes}
+    >
+      {Array.from({ length: SCOPE_LOOPS }, (_, copy) =>
+        scopes.map((scope, i) => (
+          <ScopeTile
+            key={`${copy}-${scope.key}`}
+            scope={scope}
+            index={copy * scopes.length + i}
+            x={x}
+            background={SCOPE_BACKGROUND}
+            // a screen reader hears the tiles once, not every copy
+            hidden={copy !== Math.floor(SCOPE_LOOPS / 2)}
+          />
+        )),
+      )}
+    </Animated.ScrollView>
   )
 }
 
-const PICTURE = 60
+function ScopeTile({ scope, index, x, background, hidden }: { scope: Scope; index: number; x: SharedValue<number>; background: string; hidden: boolean }) {
+  const theme = useTheme()
+  const left = spacing.lg + index * SCOPE_STEP
+  // the first tile at the left edge holds its picture a quarter bigger
+  const grow = useAnimatedStyle(() => {
+    const start = left - x.value
+    return { transform: [{ scale: interpolate(start, [spacing.lg - SCOPE_STEP, spacing.lg, spacing.lg + SCOPE_STEP], [1, 1.25, 1], Extrapolation.CLAMP) }] }
+  })
+  return (
+    <Pressable aria-hidden={hidden} accessibilityElementsHidden={hidden} importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'} accessibilityRole="button" accessibilityLabel={`${scope.title}, ${scope.note}`} onPress={scope.onPress} style={styles.scope}>
+      <View style={[styles.scopeCard, { backgroundColor: background }]}>
+        <Text variant="bodySm" numberOfLines={1} style={styles.scopeTitle}>
+          {scope.title}
+        </Text>
+        <Text numberOfLines={1} color={theme.textTertiary} style={styles.scopeNote}>
+          {scope.note}
+        </Text>
+      </View>
+      <Animated.View style={[styles.scopePicture, grow]}>
+        <Image source={SCOPE_PICTURES[scope.key]} accessibilityLabel="" contentFit="contain" style={StyleSheet.absoluteFill} />
+      </Animated.View>
+    </Pressable>
+  )
+}
+
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   backToTop: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
-  backToTopButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: touchTarget.min, paddingHorizontal: spacing.lg, borderRadius: radius.control, borderWidth: 1 },
+  backToTopButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: touchTarget.min, paddingHorizontal: spacing.lg, borderRadius: radius.full, borderWidth: 1 },
   backToTopText: { fontFamily: fonts.semibold },
   compact: { position: 'absolute', top: 0, left: 0, right: 0, borderBottomWidth: StyleSheet.hairlineWidth },
   compactHeader: { paddingHorizontal: spacing.lg, gap: spacing.sm },
   overscroll: { position: 'absolute', left: 0, right: 0, top: -1000, height: 1000 },
   inset: { marginHorizontal: spacing.lg, marginBottom: spacing.xxl },
-  separator: { height: 8 },
+  // a thin, very light line between shops that stops short of both edges (owner 2026-12-10)
+  separator: { height: StyleSheet.hairlineWidth, marginHorizontal: spacing.lg },
   bottom: { height: 120 },
   // the header, the categories, the notices and the list are different things: more room between them than inside them
-  categories: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.xxl, gap: spacing.md },
+  scopes: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
+  // the picture stands half above its grey card and grows upwards
+  scope: { width: SCOPE_W, paddingTop: SCOPE_PICTURE / 2 },
+  scopeCard: { paddingTop: SCOPE_PICTURE / 2 + 10, paddingBottom: spacing.lg + 4, paddingHorizontal: spacing.sm, borderRadius: 12, alignItems: 'center' },
+  scopePicture: { position: 'absolute', top: 0, left: (SCOPE_W - SCOPE_PICTURE) / 2, width: SCOPE_PICTURE, height: SCOPE_PICTURE, transformOrigin: 'bottom' },
+  scopeTitle: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16 },
+  scopeNote: { fontSize: 11, lineHeight: 14 },
   listHead: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 2 },
-  categoriesLoading: { flexDirection: 'row', overflow: 'hidden' },
-  category: { width: 72, alignItems: 'center', gap: spacing.sm },
-  ring: { width: PICTURE + 8, height: PICTURE + 8, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  categoryPicture: { width: PICTURE, height: PICTURE, borderRadius: radius.full, overflow: 'hidden' },
-  tick: { position: 'absolute', right: -1, bottom: -1, width: 20, height: 20, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  categoryOn: { fontFamily: fonts.semibold },
 })

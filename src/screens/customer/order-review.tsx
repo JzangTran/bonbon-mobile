@@ -4,6 +4,7 @@ import { ReviewItem, StarPicker, useMyOrderReview, useOrderReviewActions } from 
 import { confirm } from '@/shared/lib/confirm'
 import { useNow } from '@/shared/lib/countdown'
 import { formatDateTime } from '@/shared/lib/format'
+import { ReviewPhotoPicker, type ReviewPhotoDraft } from './review-photos'
 import { CardListSkeleton, Button, Card, Input, Sheet, Text, spacing, useFeedback } from '@/shared/ui'
 
 const PROMPTS = ['', 'Rất tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Rất tốt']
@@ -20,6 +21,9 @@ export function OrderReviewCard({ orderId, reviewed }: { orderId: string; review
   const [open, setOpen] = useState(false)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
+  const [photos, setPhotos] = useState<ReviewPhotoDraft[]>([])
+  const [photosTouched, setPhotosTouched] = useState(false)
+  const uploading = photos.some((p) => !p.key && !p.failed)
   const review = mine.data
   const existing = reviewed && review !== undefined
   const canChange = existing && !review.hidden && !!review.editableUntil && new Date(review.editableUntil).getTime() > now
@@ -27,12 +31,15 @@ export function OrderReviewCard({ orderId, reviewed }: { orderId: string; review
   const openForm = () => {
     setRating(review?.rating ?? 0)
     setComment(review?.comment ?? '')
+    const keys = review?.photoKeys ?? []
+    setPhotos((review?.photoUrls ?? []).map((uri, i) => ({ id: `old-${i}`, uri, key: keys[i] })))
+    setPhotosTouched(false)
     setOpen(true)
   }
 
   const submit = () => {
     save.mutate(
-      { rating, comment, existing },
+      { rating, comment, existing, photoKeys: !existing || photosTouched ? photos.flatMap((p) => (p.key ? [p.key] : [])) : undefined },
       {
         onSuccess: () => {
           setOpen(false)
@@ -89,7 +96,14 @@ export function OrderReviewCard({ orderId, reviewed }: { orderId: string; review
           {PROMPTS[rating] || 'Chạm vào sao để chọn'}
         </Text>
         <Input label="Nhận xét (không bắt buộc)" value={comment} onChangeText={setComment} multiline maxLength={1000} style={styles.comment} placeholder="Món ăn, đóng gói, giao hàng…" />
-        <Button title={existing ? 'Lưu thay đổi' : 'Gửi đánh giá'} size="lg" fullWidth disabled={rating === 0} loading={save.isPending} onPress={submit} />
+        <ReviewPhotoPicker
+          photos={photos}
+          onChange={(update) => {
+            setPhotos(update)
+            setPhotosTouched(true)
+          }}
+        />
+        <Button title={existing ? 'Lưu thay đổi' : 'Gửi đánh giá'} size="lg" fullWidth disabled={rating === 0 || uploading} loading={save.isPending} onPress={submit} />
       </Sheet>
     </Card>
   )

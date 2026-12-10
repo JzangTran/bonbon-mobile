@@ -86,3 +86,19 @@ export function voucherCondition(v: ShopVoucher): string {
 export function voucherEnds(v: ShopVoucher): string {
   return v.validTo ? `Hết hạn ${formatDateTime(v.validTo)}` : ''
 }
+export type PlaceInfo = components['schemas']['PlaceInfo']
+
+/** The shop as a place: open or closed and until when, busy hours, phone, web page, where it is and its best sellers. */
+export function usePlaceInfo(id: string) {
+  return useQuery({
+    queryKey: ['vendors', id, 'place-info'],
+    enabled: !!id,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/vendors/{id}/place-info', { params: { path: { id } } })
+      if (error || !data) throw error
+      return data
+    },
+  })
+}
+
+export { DealChip, dealCondition } from './deal-chip'

@@ -5,12 +5,15 @@ import { memo, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { ratingCountLabel, useFavoriteToggle, useHideShop, type FeedCard, type FeedDish } from '@/entities/feed'
 import { useSession } from '@/entities/session'
+import { DealChip, dealCondition, voucherTitle } from '@/entities/vendor'
 import { track, type ActivitySurface } from '@/shared/lib/activity'
 import { formatVnd } from '@/shared/lib/format'
 import { mockPhoto } from '@/shared/lib/mock-photos'
 import { SkeletonGroup, Skeleton, Sheet, Text, fonts, radius, spacing, touchTarget, useTheme, useFeedback } from '@/shared/ui'
 
-const TILE = 116
+/** A dish photo, and the shop's logo at the same size (owner 2026-12-10). */
+const TILE = 100
+const LOGO = TILE
 
 /**
  * A shop on the home page: its logo, name and rating, a "more" button (favourite, hide), then a row of up to 10 of its dishes that
@@ -32,6 +35,7 @@ export const ShopFeedCard = memo(function ShopFeedCard({
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const { shop, dishes } = card
+  const deals = card.deals ?? []
   const open = () => router.push({ pathname: '/customer/vendor', params: { id: shop.id, src: surface, pos: position ?? '' } })
   const openDish = (dishId: string) => {
     track({ type: 'DISH_VIEW', surface, shopId: shop.id, dishId, position })
@@ -41,16 +45,18 @@ export const ShopFeedCard = memo(function ShopFeedCard({
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${shop.name}${shop.open === false ? ', đang đóng' : ''}`} onPress={open} style={styles.identity}>
-          <View style={[styles.logo, { backgroundColor: theme.surfaceMuted }]}>
-            {shop.logoUrl ? (
-              <Image source={{ uri: shop.logoUrl }} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} />
-            ) : (
-              <Store size={24} color={theme.textMuted} strokeWidth={1.5} />
-            )}
-          </View>
-          <View style={styles.flex}>
-            <Text variant="titleSm" numberOfLines={1}>
+        {/* the logo opens the shop too; the name below is what a screen reader hears */}
+        <Pressable accessible={false} aria-hidden onPress={open} style={[styles.logo, { backgroundColor: theme.surfaceMuted, borderColor: theme.accent }]}>
+          {shop.logoUrl ? (
+            <Image source={{ uri: shop.logoUrl }} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} />
+          ) : (
+            <Store size={36} color={theme.textMuted} strokeWidth={1.5} />
+          )}
+        </Pressable>
+        <View style={styles.column}>
+          <View style={styles.titleRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${shop.name}${shop.open === false ? ', đang đóng' : ''}`} onPress={open} style={styles.flex}>
+            <Text variant="body" numberOfLines={2} style={styles.name}>
               {shop.name}
             </Text>
             <View style={styles.rating}>
@@ -78,11 +84,20 @@ export const ShopFeedCard = memo(function ShopFeedCard({
                 </Text>
               ) : null}
             </View>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Tuỳ chọn cho ${shop.name}`} onPress={() => setMenuOpen(true)} hitSlop={12} style={styles.more}>
+            <EllipsisVertical size={20} color={theme.textDisabled} />
+          </Pressable>
           </View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Tuỳ chọn cho ${shop.name}`} onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.more}>
-          <EllipsisVertical size={20} color={theme.textMuted} />
-        </Pressable>
+            {deals.length > 0 ? (
+              // the shop's deals, sideways; any of them opens the shop, where they can be used
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.deals} style={styles.dealRow}>
+                {deals.map((deal) => (
+                  <DealChip key={deal.id} deal={deal} label={`${voucherTitle(deal)}, ${dealCondition(deal)}, xem quán`} onPress={open} />
+                ))}
+              </ScrollView>
+            ) : null}
+        </View>
       </View>
 
       {dishes.length > 0 ? (
@@ -109,7 +124,7 @@ function DishTile({ dish, onPress }: { dish: FeedDish; onPress: () => void }) {
         {photo ? <Image source={photo} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
         {discounted ? (
           <View style={[styles.badge, { backgroundColor: theme.primary }]}>
-            <Text variant="caption" color={theme.onAccent} style={styles.badgeText}>
+            <Text variant="caption" color="#FFFFFF" style={styles.badgeText}>
               Giảm {dish.discountPercent}%
             </Text>
           </View>
@@ -166,7 +181,7 @@ function ShopActions({ shopId, name, favorite, visible, onClose }: { shopId: str
   return (
     <Sheet visible={visible} onClose={onClose}>
       <Pressable accessibilityRole="button" onPress={onFavorite} style={styles.action}>
-        <Heart size={22} color={theme.link} fill={favorite ? theme.primary : 'transparent'} />
+        <Heart size={22} color={theme.text} fill={favorite ? theme.text : 'transparent'} />
         <Text variant="body">{favorite ? 'Bỏ khỏi mục yêu thích' : 'Thêm vào mục yêu thích'}</Text>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={onHide} style={styles.action}>
@@ -192,7 +207,7 @@ export function ShopFeedSkeleton({ count = 3 }: { count?: number }) {
           {card > 0 ? <View style={[styles.skeletonGap, { backgroundColor: theme.divider }]} /> : null}
           <View style={styles.card}>
             <View style={[styles.head, styles.skeletonHead]}>
-              <Skeleton width={52} height={52} radius={radius.lg} />
+              <Skeleton width={LOGO} height={LOGO} radius={radius.lg} />
               <View style={styles.flex}>
                 <Skeleton width="60%" height={20} />
                 <Skeleton width={72} height={14} style={styles.skeletonRating} />
@@ -222,17 +237,25 @@ const styles = StyleSheet.create({
   skeletonPrice: { marginTop: spacing.sm },
   skeletonName: { marginTop: spacing.xs },
   card: { paddingVertical: spacing.md, gap: spacing.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  identity: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: touchTarget.min },
-  logo: { width: 52, height: 52, borderRadius: radius.lg, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  // name, rating and deals start at the top of the logo (owner 2026-12-10)
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingHorizontal: spacing.lg },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  name: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 },
+  // the column is as tall as the logo and the deals sit on its bottom edge
+  column: { flex: 1, height: LOGO },
+  dealRow: { marginTop: 'auto', flexGrow: 0 },
+  deals: { gap: spacing.xs },
+  // in an orange ring (owner 2026-12-10)
+  logo: { width: LOGO, height: LOGO, borderRadius: radius.lg, borderWidth: 3, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   rating: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 2 },
-  more: { width: touchTarget.min, height: touchTarget.min, alignItems: 'center', justifyContent: 'center' },
+  // the dots sit level with the name; the touch area still reaches 44 pt around them
+  more: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   dishes: { paddingHorizontal: spacing.lg, gap: spacing.md },
   tile: { width: TILE, gap: 2 },
   photo: { width: TILE, height: TILE, borderRadius: radius.lg, overflow: 'hidden', justifyContent: 'flex-end' },
   badge: { paddingVertical: 3, alignItems: 'center' },
-  badgeText: { fontFamily: fonts.semibold },
+  badgeText: { fontFamily: fonts.semibold, fontSize: 10, lineHeight: 13 },
   prices: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs, marginTop: spacing.xs, flexWrap: 'wrap' },
   price: { fontFamily: fonts.bold },
   original: { textDecorationLine: 'line-through' },

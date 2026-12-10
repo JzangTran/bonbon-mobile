@@ -14,7 +14,7 @@ const SORTS: { value: HomeFilters['sort']; label: string; icon: LucideIcon }[] =
   { value: 'RATING', label: 'Đánh giá', icon: Star },
 ]
 const BAR_HIDDEN = 140
-const CUISINE_GAP = spacing.sm
+const CUISINE_GAP = spacing.lg
 
 /**
  * The row of filters on the home page, swiped sideways: the button for all of them (orange outline and a dot once anything differs
@@ -34,7 +34,14 @@ export function FilterBar({ filters, onChange, onOpen }: { filters: HomeFilters;
         <SlidersHorizontal size={18} color={changed ? theme.primary : theme.text} />
         {changed ? <View style={[styles.dot, { backgroundColor: theme.primary }]} /> : null}
       </Pressable>
-      <Pill icon={ArrowUpDown} label="Lọc theo" on={filters.sort !== 'RECOMMENDED'} opens onPress={() => onOpen('sort')} />
+      {/* once a sort other than the default is applied, the pill names it */}
+      <Pill
+        icon={ArrowUpDown}
+        label={filters.sort === 'RECOMMENDED' ? 'Lọc theo' : (SORTS.find((s) => s.value === filters.sort)?.label ?? 'Lọc theo')}
+        on={filters.sort !== 'RECOMMENDED'}
+        opens
+        onPress={() => onOpen('sort')}
+      />
       <Pill icon={Star} label="Từ 4.4" on={filters.highlyRated} onPress={() => onChange({ ...filters, highlyRated: !filters.highlyRated })} />
       <Pill icon={Utensils} label="Ẩm thực" on={filters.cuisines.length > 0} opens onPress={() => onOpen('cuisine')} />
       <Pill icon={BadgePercent} label="Khuyến mãi" on={filters.promotions} onPress={() => onChange({ ...filters, promotions: !filters.promotions })} />
@@ -80,9 +87,7 @@ export function FilterSheets({ panel, filters, canUseNearby, onApply, onClose }:
   return (
     <>
       <AllFilters visible={panel === 'all'} applied={filters} canUseNearby={canUseNearby} onApply={apply} onClose={onClose} />
-      <Sheet visible={panel === 'sort'} onClose={onClose} title="Lọc theo">
-        <SortChoices value={filters.sort} onPick={(sort) => apply({ ...filters, sort })} />
-      </Sheet>
+      <Sorts visible={panel === 'sort'} applied={filters} onApply={apply} onClose={onClose} />
       <Cuisines visible={panel === 'cuisine'} applied={filters} onApply={apply} onClose={onClose} />
     </>
   )
@@ -133,7 +138,28 @@ function AllFilters({ visible, applied, canUseNearby, onApply, onClose }: { visi
           </View>
         </View>
       </ScrollView>
-      <ApplyBar visible={visible && !sameFilters(draft, applied)} onReset={() => setDraft(applied)} onApply={() => onApply(draft)} />
+      <ApplyBar visible={visible && showsButtons(draft, applied)} onReset={() => setDraft(NO_FILTERS)} onApply={() => onApply(draft)} />
+    </Sheet>
+  )
+}
+
+/**
+ * The buttons show while the draft differs from what is applied, and also while something other than the default is applied, so
+ * Đặt lại is always at hand to go back to the default (owner 2026-12-10). Đặt lại resets the draft; Áp dụng applies it.
+ */
+function showsButtons(draft: HomeFilters, applied: HomeFilters) {
+  return !sameFilters(draft, applied) || !sameFilters(applied, NO_FILTERS)
+}
+
+function Sorts({ visible, applied, onApply, onClose }: { visible: boolean; applied: HomeFilters; onApply: (next: HomeFilters) => void; onClose: () => void }) {
+  const [draft, setDraft] = useDraft(visible, applied)
+  const shown = draft.sort !== applied.sort || applied.sort !== NO_FILTERS.sort
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Lọc theo">
+      <View style={styles.sheetBody}>
+        <SortChoices value={draft.sort} onPick={(sort) => setDraft({ ...draft, sort })} />
+      </View>
+      <ApplyBar visible={visible && shown} onReset={() => setDraft({ ...draft, sort: NO_FILTERS.sort })} onApply={() => onApply({ ...applied, sort: draft.sort })} />
     </Sheet>
   )
 }
@@ -145,7 +171,11 @@ function Cuisines({ visible, applied, onApply, onClose }: { visible: boolean; ap
       <ScrollView style={styles.scroll} contentContainerStyle={styles.sections} showsVerticalScrollIndicator={false}>
         <CuisineChoices selected={draft.cuisines} onChange={(cuisines) => setDraft({ ...draft, cuisines })} />
       </ScrollView>
-      <ApplyBar visible={visible && !sameFilters(draft, applied)} onReset={() => setDraft(applied)} onApply={() => onApply(draft)} />
+      <ApplyBar
+        visible={visible && (draft.cuisines.join() !== applied.cuisines.join() || applied.cuisines.length > 0)}
+        onReset={() => setDraft({ ...draft, cuisines: [] })}
+        onApply={() => onApply({ ...applied, cuisines: draft.cuisines })}
+      />
     </Sheet>
   )
 }
@@ -158,10 +188,11 @@ function SortChoices({ value, onPick }: { value: HomeFilters['sort']; onPick: (v
         const on = s.value === value
         return (
           <Pressable key={s.value} accessibilityRole="radio" aria-checked={on} onPress={() => onPick(s.value)} style={styles.radioRow}>
-            <s.icon size={20} color={theme.text} />
-            <Text style={styles.flex}>{s.label}</Text>
-            <View style={[styles.radio, { borderColor: on ? theme.primary : theme.borderInput }]}>
-              {on ? <View style={[styles.radioDot, { backgroundColor: theme.primary }]} /> : null}
+            <s.icon size={20} color={theme.textSecondary} strokeWidth={1.5} />
+            <Text style={[styles.flex, styles.option]}>{s.label}</Text>
+            {/* chosen: a solid orange disc with a white dot in the middle */}
+            <View style={[styles.radio, on ? { borderColor: theme.accent, backgroundColor: theme.accent } : { borderColor: theme.borderInput }]}>
+              {on ? <View style={[styles.radioDot, { backgroundColor: '#FFFFFF' }]} /> : null}
             </View>
           </Pressable>
         )
@@ -189,7 +220,7 @@ function CuisineChoices({ selected, onChange }: { selected: string[]; onChange: 
             onPress={() => onChange(on ? selected.filter((id) => id !== c.id) : [...selected, c.id])}
             style={[styles.cuisine, { width: `${100 / columns}%` }]}
           >
-            <View style={[styles.cuisinePicture, { backgroundColor: theme.surfaceMuted }]}>
+            <View style={[styles.cuisinePicture, { backgroundColor: theme.surfaceMuted, borderColor: on ? theme.accent : 'transparent' }]}>
               {c.imageUrl ? <Image source={{ uri: c.imageUrl }} accessibilityLabel="" contentFit="cover" style={StyleSheet.absoluteFill} /> : null}
             </View>
             <Text variant="caption" numberOfLines={2} color={on ? theme.primary : theme.text} style={[styles.cuisineName, on ? styles.strong : undefined]}>
@@ -212,8 +243,8 @@ function Choice({ icon: Icon, label, on, onPress }: { icon: LucideIcon; label: s
       onPress={onPress}
       style={styles.radioRow}
     >
-      <Icon size={20} color={theme.text} />
-      <Text style={styles.flex}>{label}</Text>
+      <Icon size={20} color={theme.textSecondary} strokeWidth={1.5} />
+      <Text style={[styles.flex, styles.option]}>{label}</Text>
       <CheckMark on={on} />
     </Pressable>
   )
@@ -223,8 +254,8 @@ function Choice({ icon: Icon, label, on, onPress }: { icon: LucideIcon; label: s
 function CheckMark({ on }: { on: boolean }) {
   const theme = useTheme()
   return (
-    <View style={[styles.checkBox, { borderColor: on ? theme.primary : theme.borderInput, backgroundColor: on ? theme.primary : theme.surface }]}>
-      {on ? <Check size={16} color={theme.onPrimary} /> : null}
+    <View style={[styles.checkBox, { borderColor: on ? theme.accent : theme.borderInput, backgroundColor: on ? theme.accent : theme.surface }]}>
+      {on ? <Check size={16} color="#FFFFFF" strokeWidth={3} /> : null}
     </View>
   )
 }
@@ -242,7 +273,7 @@ function ApplyBar({ visible, onReset, onApply }: { visible: boolean; onReset: ()
     <Animated.View
       pointerEvents={visible ? 'auto' : 'none'}
       aria-hidden={!visible}
-      style={[styles.applyBar, { backgroundColor: theme.surface, borderTopColor: theme.divider, paddingBottom: Math.max(insets.bottom, spacing.md) }, rise]}
+      style={[styles.applyBar, { backgroundColor: theme.surface, paddingBottom: Math.max(insets.bottom, spacing.md) }, rise]}
     >
       <Pressable accessibilityRole="button" onPress={onReset} style={[styles.applyButton, { backgroundColor: theme.surfaceMuted }]}>
         <Text color={theme.text} style={styles.strong}>
@@ -262,11 +293,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   strong: { fontFamily: fonts.semibold },
   bar: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, gap: spacing.sm, alignItems: 'center' },
-  pill: { height: 36, paddingHorizontal: spacing.md, borderRadius: radius.control, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  pill: { height: 36, paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   // half a gap on each side of a cell, cancelled at the edges, so the outer columns line up with the sheet's title
-  cuisines: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -CUISINE_GAP / 2, rowGap: spacing.md },
+  cuisines: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -CUISINE_GAP / 2, rowGap: spacing.lg },
   cuisine: { paddingHorizontal: CUISINE_GAP / 2, alignItems: 'center', gap: spacing.xs },
-  cuisinePicture: { width: '100%', aspectRatio: 1, overflow: 'hidden' },
+  // round pictures, ringed in orange once chosen
+  cuisinePicture: { width: '100%', aspectRatio: 1, borderRadius: radius.full, borderWidth: 2, overflow: 'hidden' },
   cuisineName: { textAlign: 'center' },
   dot: { width: 8, height: 8, borderRadius: radius.pill },
   resetLink: { height: 36, justifyContent: 'center', paddingHorizontal: spacing.xs },
@@ -275,13 +307,15 @@ const styles = StyleSheet.create({
   divider: { height: 1 },
   sections: { gap: spacing.xl, paddingBottom: 96 },
   section: { gap: spacing.lg },
-  label: { fontFamily: fonts.bold },
+  label: { fontFamily: fonts.semibold, fontSize: 18, lineHeight: 24 },
+  option: { fontFamily: fonts.light },
+  sheetBody: { paddingBottom: 96 },
   // the choices sit a little in from their label
   options: { paddingLeft: spacing.md },
   radioRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   radio: { width: 22, height: 22, borderRadius: radius.pill, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   checkBox: { width: 22, height: 22, borderRadius: radius.sm / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  radioDot: { width: 12, height: 12, borderRadius: radius.pill },
+  radioDot: { width: 8, height: 8, borderRadius: radius.pill },
   applyBar: {
     position: 'absolute',
     left: 0,
@@ -291,7 +325,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    // a soft shadow along its top edge instead of a line
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 8,
   },
-  applyButton: { flex: 1, height: 48, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  applyButton: { flex: 1, height: 48, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
 })

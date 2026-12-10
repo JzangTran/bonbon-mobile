@@ -17,11 +17,15 @@ export const STATUS_LABEL: Record<string, string> = {
   EXPIRED: 'Hết hạn',
 }
 
-/** The cart, re-read every few seconds while it can still change (the socket hint is only a nudge, this is the fallback). */
-export function useGroupCart(id: string) {
+/**
+ * The cart. The order socket's `group` hint re-reads it the moment someone changes it; polling stays as the fallback,
+ * slow while that socket is live and every few seconds when it is not.
+ */
+export function useGroupCart(id: string, live = false) {
   return useQuery({
     queryKey: [...KEY, id],
-    refetchInterval: (query) => (query.state.data?.status === 'OPEN' || query.state.data?.status === 'LOCKED' ? 8_000 : false),
+    refetchInterval: (query) =>
+      query.state.data?.status === 'OPEN' || query.state.data?.status === 'LOCKED' ? (live ? 30_000 : 8_000) : false,
     queryFn: async () => {
       const { data, error } = await api.GET('/api/group-carts/{id}', { params: { path: { id } } })
       if (error || !data) throw error

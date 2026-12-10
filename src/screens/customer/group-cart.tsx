@@ -5,7 +5,7 @@ import { Pressable, Share, StyleSheet, View } from 'react-native'
 import { useAddresses, useDeliveryPoint } from '@/entities/address'
 import { voucherDiscount, type CartLine } from '@/entities/cart'
 import { STATUS_LABEL, useGroupCart, useGroupCartActions, usePlaceGroupOrder, type GroupCartItem } from '@/entities/group-cart'
-import { canPayOnline, newIdempotencyKey } from '@/entities/order'
+import { canPayOnline, newIdempotencyKey, useCustomerLive } from '@/entities/order'
 import { useSession } from '@/entities/session'
 import { useShopMenu, useShopVouchers, voucherCondition, voucherTitle, type ShopDish } from '@/entities/vendor'
 import { problemCode, problemMessage } from '@/shared/api'
@@ -34,7 +34,7 @@ export default function GroupCartScreen() {
   const router = useRouter()
   const theme = useTheme()
   const { session } = useSession()
-  const cart = useGroupCart(id)
+  const cart = useGroupCart(id, useCustomerLive() === 'live')
   const actions = useGroupCartActions(id)
   const place = usePlaceGroupOrder(id)
   const addresses = useAddresses({ enabled: true })

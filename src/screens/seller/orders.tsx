@@ -140,7 +140,10 @@ function OrderCard({ order }: { order: ShopOrderSummary }) {
             {formatVnd(order.grandTotal)}
           </Text>
         </View>
-        <Text variant="body">{order.customerName}</Text>
+        <Text variant="body">
+          {order.customerName}
+          {order.groupSize ? <Text variant="bodySm" muted>{`  ·  Đơn nhóm · ${order.groupSize} người`}</Text> : null}
+        </Text>
         <Text variant="bodySm" muted numberOfLines={2}>
           {order.itemsPreview}
         </Text>

@@ -48,6 +48,11 @@ export function lineKey(menuItemId: string, optionIds: string[], note: string | 
 export const unitPrice = (line: CartLine) => line.basePrice + line.options.reduce((sum, o) => sum + o.priceDelta, 0)
 export const lineTotal = (line: CartLine) => unitPrice(line) * line.quantity
 
+/** How much a voucher takes off a food total (the server's rule; it has the last word). */
+export function voucherDiscount(voucher: Pick<CartVoucher, 'discountType' | 'discountValue' | 'maxDiscount'>, itemsTotal: number): number {
+  return discountOf(voucher as CartVoucher, itemsTotal)
+}
+
 function discountOf(voucher: CartVoucher, itemsTotal: number): number {
   const off = voucher.discountType === 'PERCENT' ? Math.floor((itemsTotal * voucher.discountValue) / 100) : voucher.discountValue
   return Math.min(typeof voucher.maxDiscount === 'number' ? Math.min(off, voucher.maxDiscount) : off, itemsTotal)
